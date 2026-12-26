@@ -7,6 +7,7 @@ import {
   FileCode2,
   Loader2,
   Printer,
+  ShieldCheck,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { DraftsPanel } from './components/DraftsPanel';
 import { JsonWorkbench } from './components/JsonWorkbench';
 import { NoticeForm } from './components/NoticeForm';
 import { NoticePreview } from './components/NoticePreview';
+import { PdfSecurityModal } from './components/PdfSecurityModal';
 import {
   NOTICE_PRESETS,
   STICKERCON_SECTION_11,
@@ -26,7 +28,13 @@ import {
   generateStandaloneHtml,
   getNoticeTitle,
 } from './utils/noticeLogic';
-import { buildPdfFileName, exportNoticeToPdf } from './utils/pdfExport';
+import { buildPdfFileName, exportNoticeToPdf, type ExportPdfResult } from './utils/pdfExport';
+import {
+  DEFAULT_PDF_SECURITY_CONFIG,
+  loadIntegrityRecords,
+  type PdfIntegrityRecord,
+  type PdfSecurityConfig,
+} from './utils/pdfSecurity';
 
 type ActiveTab = 'builder' | 'json' | 'drafts';
 type MobilePane = 'form' | 'preview';
@@ -82,6 +90,14 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [pdfSecurityConfig, setPdfSecurityConfig] = useState<PdfSecurityConfig>(
+    DEFAULT_PDF_SECURITY_CONFIG,
+  );
+  const [securityModalOpen, setSecurityModalOpen] = useState(false);
+  const [latestPdfExport, setLatestPdfExport] = useState<ExportPdfResult | null>(null);
+  const [integrityRecords, setIntegrityRecords] = useState<PdfIntegrityRecord[]>(
+    loadIntegrityRecords,
+  );
 
   const previewRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -225,8 +241,19 @@ export default function App() {
     setGeneratingPdf(true);
     try {
       const fileName = buildPdfFileName(notice);
-      await exportNoticeToPdf(target, fileName);
-      flashToast(`Downloaded ${fileName}`);
+      const titleInfo = getNoticeTitle(notice.noticeType);
+      const result = await exportNoticeToPdf(target, fileName, {
+        securityConfig: pdfSecurityConfig,
+        noticeTitle: `${notice.applicant.brandName || 'Trademark'} — ${titleInfo.en}`,
+        noticeSubject: notice.legalNotice?.subject || titleInfo.en,
+      });
+      setLatestPdfExport(result);
+      setIntegrityRecords(loadIntegrityRecords());
+      flashToast(
+        pdfSecurityConfig.enabled
+          ? `Downloaded ${fileName} (protected · ${result.record.documentId})`
+          : `Downloaded ${fileName}`,
+      );
     } catch {
       flashToast('Could not generate PDF. Opening print dialog instead.');
       window.print();
@@ -396,6 +423,14 @@ export default function App() {
                   <FileCode2 className="h-3.5 w-3.5" />
                   Export HTML
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setSecurityModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0B234A] hover:bg-slate-50 whitespace-nowrap"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  PDF Security
+                </button>
 
                 <div className="hidden items-center gap-1 border-l border-slate-200 pl-2 lg:flex">
                   <button
@@ -514,6 +549,15 @@ export default function App() {
           />
         </main>
       )}
+
+      <PdfSecurityModal
+        open={securityModalOpen}
+        onClose={() => setSecurityModalOpen(false)}
+        config={pdfSecurityConfig}
+        onConfigChange={setPdfSecurityConfig}
+        latestExport={latestPdfExport}
+        integrityRecords={integrityRecords}
+      />
     </div>
   );
 }
