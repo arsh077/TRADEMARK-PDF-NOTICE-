@@ -7,7 +7,7 @@
  */
 
 import type { NoticeData } from '../types/notice';
-import { numberToIndianWordsHi } from './noticeLogic';
+import { getDefaultLegalSubjectEn, numberToIndianWordsHi } from './noticeLogic';
 
 const OFFICE_MAP: Record<string, string> = {
   MUMBAI: 'मुंबई',
@@ -206,6 +206,14 @@ const PHRASE_RULES: [RegExp, string][] = [
   [/\bnot\s+applicable\b/gi, 'लागू नहीं'],
   [/\bneeds\s+to\s+be\s+submitted\s+through\b/gi, 'के माध्यम से जमा किया जाना है:'],
   [/\bto\s+be\s+submitted\s+online\b/gi, 'ऑनलाइन प्रस्तुत किया जाना है'],
+  [/\bformal\s+legal\s+notice\b/gi, 'औपचारिक कानूनी सूचना'],
+  [/\blegal\s+notice\b/gi, 'कानूनी सूचना'],
+  [/\bpassing\s+off\b/gi, 'पासिंग ऑफ'],
+  [/\bbrand\s+name\b/gi, 'ब्रांड नाम'],
+  [/\bdeceptively\s+similar\b/gi, 'भ्रामक रूप से समान'],
+  [/\bunauthori[sz]ed\s+commercial\s+use\b/gi, 'अनधिकृत व्यावसायिक उपयोग'],
+  [/\bunauthori[sz]ed\s+use\b/gi, 'अनधिकृत उपयोग'],
+  [/\bregarding\b/gi, 'के संबंध में'],
 ];
 
 const WORD_GLOSSARY: Record<string, string> = {
@@ -343,6 +351,13 @@ const WORD_GLOSSARY: Record<string, string> = {
   none: 'कोई नहीं',
   yes: 'हाँ',
   no: 'नहीं',
+  formal: 'औपचारिक',
+  legal: 'कानूनी',
+  unauthorised: 'अनधिकृत',
+  unauthorized: 'अनधिकृत',
+  commercial: 'व्यावसायिक',
+  misrepresentation: 'गलत बयानी',
+  infringement: 'उल्लंघन',
 };
 
 function normalizeKey(input: string): string {
@@ -395,6 +410,21 @@ export function translateLegalTextToHi(input: string): string {
   const noPeriod = normalizeKey(trimmed).replace(/\.+$/, '');
   const exactWithPeriod = EXACT_SENTENCE_MAP[`${noPeriod}.`];
   if (exactWithPeriod) return exactWithPeriod;
+
+  // Canonical Legal Notice Subject lines (Section 29 & Section 27(2))
+  const s29SubjectMatch = trimmed.match(
+    /^FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK\s*[–—-]\s*(.+)$/i,
+  );
+  if (s29SubjectMatch) {
+    return `समान या भ्रामक रूप से समान ट्रेडमार्क – ${s29SubjectMatch[1].trim()} के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+  }
+
+  const s27SubjectMatch = trimmed.match(
+    /^FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME\s+[“"]?([^“”"]+)[”"]?$/i,
+  );
+  if (s27SubjectMatch) {
+    return `ब्रांड नाम “${s27SubjectMatch[1].trim()}” के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+  }
 
   const { masked, restore } = protectTokens(trimmed);
   let out = masked;
@@ -590,5 +620,17 @@ export function autoFillAllHindiFields(data: NoticeData): NoticeData {
         hi: step.en.trim() ? translateFormalityToHi(step.en) : step.hi,
       })),
     },
+    legalNotice: data.legalNotice
+      ? {
+          ...data.legalNotice,
+          subjectHi: translateLegalTextToHi(
+            data.legalNotice.subject ||
+              (data.noticeType === 'SECTION_29_INFRINGEMENT' ||
+              data.noticeType === 'SECTION_27_PASSING_OFF'
+                ? getDefaultLegalSubjectEn(data.noticeType, data.applicant.brandName)
+                : ''),
+          ),
+        }
+      : undefined,
   };
 }

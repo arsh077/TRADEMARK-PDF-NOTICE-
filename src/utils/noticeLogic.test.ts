@@ -3,15 +3,23 @@ import assert from 'node:assert/strict';
 import {
   formatINR,
   generatePlainTextNotice,
+  getDefaultLegalSubjectEn,
+  getDefaultLegalSubjectHi,
   getNoticeTitle,
   interpolatePlaceholders,
   normalizeImportedJson,
   numberToIndianWordsEn,
   numberToIndianWordsHi,
   parseAmountFromString,
+  syncLegalSubjectWithBrand,
   toMasterJson,
 } from './noticeLogic';
-import { ABZ_APPROVAL_PRESET, STICKERCON_SECTION_11 } from '../data/presets';
+import {
+  ABZ_APPROVAL_PRESET,
+  ROVONO_SECTION_27_PRESET,
+  ROVONO_SECTION_29_PRESET,
+  STICKERCON_SECTION_11,
+} from '../data/presets';
 
 test('converts Indian rupee amounts to English words accurately', () => {
   assert.equal(numberToIndianWordsEn(0), 'Rupees Zero Only');
@@ -182,5 +190,60 @@ test('imports formal 3-column document_header JSON schema cleanly', () => {
     assert.equal(parsed.data.ipIndiaLogoUrl, '/assets/ip_india_logo.png');
     assert.equal(parsed.data.govtEmblemUrl, '/assets/ashoka_emblem.png');
   }
+});
+
+test('supports Section 29 Infringement and Section 27(2) Passing Off legal notices', () => {
+  const s29Text = generatePlainTextNotice(ROVONO_SECTION_29_PRESET);
+  assert.match(s29Text, /SECTION 29/);
+  assert.match(s29Text, /ROVONO/);
+  assert.match(s29Text, /₹43,000\/-/);
+  assert.match(s29Text, /समान या भ्रामक रूप से समान ट्रेडमार्क – ROVONO/);
+
+  const s27Text = generatePlainTextNotice(ROVONO_SECTION_27_PRESET);
+  assert.match(s27Text, /SECTION 27\(2\)/);
+  assert.match(s27Text, /ROVONO/);
+  assert.match(s27Text, /₹35,000\/-/);
+  assert.match(s27Text, /ब्रांड नाम “ROVONO” के पासिंग ऑफ/);
+
+  const roundTrip29 = normalizeImportedJson(
+    JSON.stringify(toMasterJson(ROVONO_SECTION_29_PRESET)),
+    STICKERCON_SECTION_11,
+  );
+  assert.equal(roundTrip29.ok, true);
+  if (roundTrip29.ok) {
+    assert.equal(roundTrip29.data.noticeType, 'SECTION_29_INFRINGEMENT');
+    assert.equal(roundTrip29.data.applicant.brandName, 'ROVONO');
+    assert.equal(roundTrip29.data.financial.amountNumeric, 43000);
+    assert.equal(roundTrip29.data.legalNotice?.complianceDays, '7 (Seven) days');
+    assert.match(roundTrip29.data.legalNotice?.subjectHi || '', /ROVONO/);
+  }
+
+  const roundTrip27 = normalizeImportedJson(
+    JSON.stringify(toMasterJson(ROVONO_SECTION_27_PRESET)),
+    STICKERCON_SECTION_11,
+  );
+  assert.equal(roundTrip27.ok, true);
+  if (roundTrip27.ok) {
+    assert.equal(roundTrip27.data.noticeType, 'SECTION_27_PASSING_OFF');
+    assert.equal(roundTrip27.data.financial.amountNumeric, 35000);
+    assert.match(roundTrip27.data.legalNotice?.subjectHi || '', /ब्रांड नाम “ROVONO”/);
+  }
+
+  // Verify clearing brand to empty and retyping keeps EN & HI subjects synced
+  const clearedEn = syncLegalSubjectWithBrand(
+    getDefaultLegalSubjectEn('SECTION_29_INFRINGEMENT', 'ROVONO'),
+    'ROVONO',
+    '',
+  );
+  const retypedEn = syncLegalSubjectWithBrand(clearedEn, '', 'APEX');
+  assert.match(retypedEn, /TRADEMARK – APEX$/);
+
+  const clearedHi = syncLegalSubjectWithBrand(
+    getDefaultLegalSubjectHi('SECTION_27_PASSING_OFF', 'ROVONO'),
+    'ROVONO',
+    '',
+  );
+  const retypedHi = syncLegalSubjectWithBrand(clearedHi, '', 'APEX');
+  assert.match(retypedHi, /ब्रांड नाम “APEX”/);
 });
 

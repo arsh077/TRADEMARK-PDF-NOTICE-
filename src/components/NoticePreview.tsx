@@ -3,6 +3,7 @@ import { DEFAULT_HEADER_LOGO } from '../data/presets';
 import type { NoticeData } from '../types/notice';
 import { getNoticeTitle, getRelevantProvision, interpolatePlaceholders } from '../utils/noticeLogic';
 import { FormalThreeColNotice } from './FormalThreeColNotice';
+import { LegalNoticePages } from './LegalNoticePages';
 
 interface NoticePreviewProps {
   data: NoticeData;
@@ -477,6 +478,22 @@ export const NoticePreview = forwardRef<HTMLDivElement, NoticePreviewProps>(({ d
     return (
       <div ref={ref} data-testid="notice-preview-sheet" className={`a4-sheet ${fontClass}`}>
         <FormalThreeColNotice data={data} />
+      </div>
+    );
+  }
+
+  if (
+    data.noticeType === 'SECTION_29_INFRINGEMENT' ||
+    data.noticeType === 'SECTION_27_PASSING_OFF'
+  ) {
+    return (
+      <div ref={ref} data-testid="notice-preview-sheet" className={`a4-sheet ${fontClass}`}>
+        <LegalNoticePages
+          data={data}
+          renderRunningTop={renderRunningTop}
+          renderRunningBottom={renderRunningBottom}
+          renderHeaderBanner={renderHeaderBanner}
+        />
       </div>
     );
   }

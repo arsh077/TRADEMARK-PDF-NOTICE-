@@ -183,6 +183,16 @@ export function getNoticeTitle(noticeType: NoticeType): { en: string; hi: string
         en: 'EXAMINATION REPORT',
         hi: 'परीक्षण रिपोर्ट',
       };
+    case 'SECTION_29_INFRINGEMENT':
+      return {
+        en: 'LEGAL NOTICE',
+        hi: 'TRADEMARK INFRINGEMENT NOTICE UNDER SECTION 29 – TRADE MARKS ACT, 1999',
+      };
+    case 'SECTION_27_PASSING_OFF':
+      return {
+        en: 'LEGAL NOTICE',
+        hi: 'PASSING OFF NOTICE UNDER SECTION 27(2) – TRADE MARKS ACT, 1999',
+      };
     case 'SECTION_11_REVIEW':
     default:
       return {
@@ -214,6 +224,16 @@ export function getRelevantProvision(data: NoticeData): { en: string; hi: string
               : 'Section 11(1) – Trade Marks Act, 1999',
         hi: 'व्यापार चिह्न अधिनियम, 1999 एवं व्यापार चिह्न नियम, 2017',
       };
+    case 'SECTION_29_INFRINGEMENT':
+      return {
+        en: 'Section 29 – Trade Marks Act, 1999',
+        hi: 'धारा 29 – व्यापार चिह्न अधिनियम, 1999',
+      };
+    case 'SECTION_27_PASSING_OFF':
+      return {
+        en: 'Section 27(2) – Trade Marks Act, 1999',
+        hi: 'धारा 27(2) – व्यापार चिह्न अधिनियम, 1999',
+      };
     case 'SECTION_11_REVIEW':
     default:
       return {
@@ -222,6 +242,86 @@ export function getRelevantProvision(data: NoticeData): { en: string; hi: string
       };
   }
 }
+
+export function getDefaultLegalSubjectEn(noticeType: NoticeType, brandName: string): string {
+  const brand = brandName;
+  if (noticeType === 'SECTION_27_PASSING_OFF') {
+    return `FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME “${brand}”`;
+  }
+  return `FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK – ${brand}`;
+}
+
+export function getDefaultLegalSubjectHi(noticeType: NoticeType, brandName: string): string {
+  const brand = brandName;
+  if (noticeType === 'SECTION_27_PASSING_OFF') {
+    return `ब्रांड नाम “${brand}” के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+  }
+  return `समान या भ्रामक रूप से समान ट्रेडमार्क – ${brand} के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+}
+
+export function isDefaultLegalSubject(subject: string): boolean {
+  const trimmed = String(subject || '').trim();
+  if (!trimmed) return true;
+  return (
+    /^FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK\s*[–—-]/i.test(
+      trimmed,
+    ) ||
+    /^FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME\s+[“"]/i.test(
+      trimmed,
+    ) ||
+    /^समान या भ्रामक रूप से समान ट्रेडमार्क\s*[–—-].*औपचारिक कानूनी सूचना$/i.test(trimmed) ||
+    /^ब्रांड नाम\s+[“"].*[”"]\s*के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना$/i.test(
+      trimmed,
+    )
+  );
+}
+
+export function syncLegalSubjectWithBrand(
+  subject: string,
+  oldBrand: string,
+  nextBrand: string,
+  fallback = '',
+): string {
+  const raw = String(subject || '').trim();
+  if (!raw) return fallback;
+
+  // Match canonical legal notice subject patterns first so clearing brand char-by-char never desyncs
+  if (
+    /^FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK\s*[–—-]/i.test(
+      raw,
+    )
+  ) {
+    return `FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK – ${nextBrand}`;
+  }
+  if (
+    /^FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME\s+[“"][^“”"]*[”"]/i.test(
+      raw,
+    )
+  ) {
+    return `FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME “${nextBrand}”`;
+  }
+  if (
+    /^समान या भ्रामक रूप से समान ट्रेडमार्क\s*[–—-].*?के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना$/i.test(
+      raw,
+    )
+  ) {
+    return `समान या भ्रामक रूप से समान ट्रेडमार्क – ${nextBrand} के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+  }
+  if (
+    /^ब्रांड नाम\s+[“"][^“”"]*[”"]\s*के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना$/i.test(
+      raw,
+    )
+  ) {
+    return `ब्रांड नाम “${nextBrand}” के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना`;
+  }
+
+  if (oldBrand && oldBrand.length >= 2) {
+    const escaped = oldBrand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return subject.replace(new RegExp(escaped, 'gi'), nextBrand);
+  }
+  return subject;
+}
+
 
 export function toMasterJson(data: NoticeData): Record<string, unknown> {
   return {
@@ -270,6 +370,20 @@ export function toMasterJson(data: NoticeData): Record<string, unknown> {
         next_stage: data.approval.nextStageEn,
         next_stage_hi: data.approval.nextStageHi,
       },
+      legal_notice_specifics: data.legalNotice
+        ? {
+            opposite_party_name: data.legalNotice.oppositePartyName,
+            opposite_party_address: data.legalNotice.oppositePartyAddress,
+            registration_number: data.legalNotice.registrationNumber,
+            proprietor_name: data.legalNotice.proprietorName,
+            subject: data.legalNotice.subject,
+            subject_hi: data.legalNotice.subjectHi || '',
+            advocate_name: data.legalNotice.advocateName,
+            office_name: data.legalNotice.officeName,
+            advocate_contact: data.legalNotice.advocateContact,
+            compliance_days: data.legalNotice.complianceDays,
+          }
+        : undefined,
       supporting_documents_required: data.action.supportingDocuments.map((d) => d.en),
       supporting_documents_required_hi: data.action.supportingDocuments.map((d) => d.hi),
     },
@@ -282,6 +396,8 @@ function asString(v: unknown, fallback = ''): string {
 
 function resolveNoticeType(raw: string, fallback: NoticeType): NoticeType {
   const upper = raw.toUpperCase();
+  if (upper.includes('29') || upper.includes('INFRINGEMENT')) return 'SECTION_29_INFRINGEMENT';
+  if (upper.includes('27') || upper.includes('PASSING')) return 'SECTION_27_PASSING_OFF';
   if (upper.includes('APPROVAL')) return 'EXAMINER_APPROVAL';
   if (upper.includes('REPORT') || upper.includes('EXAMINATION_REPORT')) return 'EXAMINATION_REPORT';
   if (upper.includes('9') || upper.includes('SECTION_9')) return 'SECTION_9_REVIEW';
@@ -427,6 +543,51 @@ export function normalizeImportedJson(
           nextStageEn: asString(appr.next_stage, base.approval.nextStageEn),
           nextStageHi: asString(appr.next_stage_hi, base.approval.nextStageHi),
         },
+        legalNotice:
+          tn.legal_notice_specifics && typeof tn.legal_notice_specifics === 'object'
+            ? {
+                oppositePartyName: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).opposite_party_name,
+                  base.legalNotice?.oppositePartyName || '',
+                ),
+                oppositePartyAddress: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).opposite_party_address,
+                  base.legalNotice?.oppositePartyAddress || '',
+                ),
+                registrationNumber: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).registration_number,
+                  base.legalNotice?.registrationNumber || '',
+                ),
+                proprietorName: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).proprietor_name,
+                  base.legalNotice?.proprietorName || '',
+                ),
+                subject: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).subject,
+                  base.legalNotice?.subject || '',
+                ),
+                subjectHi: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).subject_hi,
+                  base.legalNotice?.subjectHi || '',
+                ),
+                advocateName: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).advocate_name,
+                  base.legalNotice?.advocateName || '',
+                ),
+                officeName: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).office_name,
+                  base.legalNotice?.officeName || '',
+                ),
+                advocateContact: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).advocate_contact,
+                  base.legalNotice?.advocateContact || '',
+                ),
+                complianceDays: asString(
+                  (tn.legal_notice_specifics as Record<string, unknown>).compliance_days,
+                  base.legalNotice?.complianceDays || '7 (Seven) days',
+                ),
+              }
+            : base.legalNotice,
       },
     };
   }
@@ -689,6 +850,86 @@ export function generatePlainTextNotice(data: NoticeData): string {
       `${data.examReport.examinerName}`,
       `${data.examReport.examinerDesignationEn}`,
     );
+  } else if (data.noticeType === 'SECTION_29_INFRINGEMENT') {
+    const ln = data.legalNotice;
+    return [
+      '# LEGAL NOTICE',
+      '### TRADEMARK INFRINGEMENT NOTICE UNDER SECTION 29 – TRADE MARKS ACT, 1999',
+      '',
+      `Date: ${data.metadata.dateOfIssuance}`,
+      '',
+      'To,',
+      ln?.oppositePartyName || '[Name of Opposite Party / Infringing Entity]',
+      ln?.oppositePartyAddress || '[Complete Address]',
+      '',
+      `Brand Name: ${data.applicant.brandName}`,
+      `Trademark Class: ${data.applicant.trademarkClass}`,
+      `Trademark Registration No.: ${ln?.registrationNumber || data.applicant.applicationNumber}`,
+      `Registered Proprietor: ${ln?.proprietorName || data.applicant.applicantName}`,
+      `Relevant Provision: Section 29 – Trade Marks Act, 1999`,
+      `Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`,
+      '',
+      `Subject: ${(ln?.subject || getDefaultLegalSubjectEn('SECTION_29_INFRINGEMENT', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName)}`,
+      ...(data.languageMode === 'bilingual'
+        ? [
+            (ln?.subjectHi || getDefaultLegalSubjectHi('SECTION_29_INFRINGEMENT', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName),
+          ]
+        : []),
+      '',
+      'महोदय/महोदया,',
+      `This is to formally bring to your attention that the trademark “${data.applicant.brandName}”, falling under Class ${data.applicant.trademarkClass} of the Trade Marks Act, 1999, is associated with the legitimate commercial identity, business activities and goodwill of our client.`,
+      '',
+      `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+      `Please respond within ${ln?.complianceDays || data.action.responseTimeLimitEn} from receipt of this notice.`,
+      '',
+      'For and on behalf of the Client',
+      'Authorised Legal Representative',
+      ln?.advocateName || '[Name of Advocate / Legal Representative]',
+      ln?.officeName || '[Office / Organisation Name]',
+      ln?.advocateContact || '[Address and Contact Details]',
+      '',
+      'End of Legal Notice',
+    ].join('\n');
+  } else if (data.noticeType === 'SECTION_27_PASSING_OFF') {
+    const ln = data.legalNotice;
+    return [
+      '# LEGAL NOTICE',
+      '### PASSING OFF NOTICE UNDER SECTION 27(2) – TRADE MARKS ACT, 1999',
+      '',
+      `Date: ${data.metadata.dateOfIssuance}`,
+      '',
+      'To,',
+      ln?.oppositePartyName || '[Name of Opposite Party / Infringing Entity]',
+      ln?.oppositePartyAddress || '[Complete Address]',
+      '',
+      `Brand Name: ${data.applicant.brandName}`,
+      `Trademark Class: ${data.applicant.trademarkClass}`,
+      `Prior User / Proprietor: ${ln?.proprietorName || data.applicant.applicantName}`,
+      `Trademark Application No.: ${ln?.registrationNumber || data.applicant.applicationNumber}`,
+      `Relevant Provision: Section 27(2) – Trade Marks Act, 1999`,
+      `Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`,
+      '',
+      `Subject: ${(ln?.subject || getDefaultLegalSubjectEn('SECTION_27_PASSING_OFF', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName)}`,
+      ...(data.languageMode === 'bilingual'
+        ? [
+            (ln?.subjectHi || getDefaultLegalSubjectHi('SECTION_27_PASSING_OFF', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName),
+          ]
+        : []),
+      '',
+      'महोदय/महोदया,',
+      `This is to formally notify you that our client claims prior commercial rights, goodwill and business reputation associated with the brand name “${data.applicant.brandName}”, in connection with commercial and business-related services falling under Class ${data.applicant.trademarkClass} of the Trade Marks Act, 1999.`,
+      '',
+      `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+      `Please respond within ${ln?.complianceDays || data.action.responseTimeLimitEn} from receipt of this notice.`,
+      '',
+      'For and on behalf of the Client',
+      'Authorised Legal Representative',
+      ln?.advocateName || '[Name of Advocate / Legal Representative]',
+      ln?.officeName || '[Office / Organisation Name]',
+      ln?.advocateContact || '[Address and Contact Details]',
+      '',
+      'End of Legal Notice',
+    ].join('\n');
   } else {
     lines.push(
       `${feeLabel}: **${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,

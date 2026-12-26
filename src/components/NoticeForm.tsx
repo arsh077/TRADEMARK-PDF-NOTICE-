@@ -11,6 +11,7 @@ import {
   autoFillAllHindiFields,
   translateAbandonmentNoteToHi,
   translateFormalityToHi,
+  translateLegalTextToHi,
   translateNextStageToHi,
   translateOfficeToHi,
   translatePaymentInstructionToHi,
@@ -21,8 +22,12 @@ import {
 } from '../utils/hindiGenerator';
 import {
   formatINR,
+  getDefaultLegalSubjectEn,
+  getDefaultLegalSubjectHi,
+  isDefaultLegalSubject,
   numberToIndianWordsEn,
   numberToIndianWordsHi,
+  syncLegalSubjectWithBrand,
 } from '../utils/noticeLogic';
 
 interface NoticeFormProps {
@@ -35,6 +40,8 @@ const NOTICE_TYPE_OPTIONS: { value: NoticeType; label: string; hint: string }[] 
   { value: 'EXAMINER_APPROVAL', label: 'Examiner Approval', hint: 'Journal publication' },
   { value: 'SECTION_9_REVIEW', label: 'Section 9 Objection', hint: 'Distinctiveness issue' },
   { value: 'EXAMINATION_REPORT', label: 'Full Exam Report', hint: 'Multi-page + cited marks' },
+  { value: 'SECTION_29_INFRINGEMENT', label: 'Section 29 Notice', hint: 'Infringement notice' },
+  { value: 'SECTION_27_PASSING_OFF', label: 'Section 27(2) Notice', hint: 'Passing off notice' },
 ];
 
 const inputCls =
@@ -94,6 +101,52 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
 
   const updateSection9 = (patch: Partial<NoticeData['section9']>) => {
     onChange({ ...data, section9: { ...data.section9, ...patch } });
+  };
+
+  const isLegalNotice =
+    data.noticeType === 'SECTION_29_INFRINGEMENT' ||
+    data.noticeType === 'SECTION_27_PASSING_OFF';
+
+  const updateLegalNotice = (patch: Partial<NonNullable<NoticeData['legalNotice']>>) => {
+    const current: NonNullable<NoticeData['legalNotice']> = {
+      oppositePartyName: data.legalNotice?.oppositePartyName || '',
+      oppositePartyAddress: data.legalNotice?.oppositePartyAddress || '',
+      registrationNumber: data.legalNotice?.registrationNumber || '',
+      proprietorName: data.legalNotice?.proprietorName || '',
+      subject: data.legalNotice?.subject || '',
+      subjectHi: data.legalNotice?.subjectHi || '',
+      advocateName: data.legalNotice?.advocateName || '',
+      officeName: data.legalNotice?.officeName || '',
+      advocateContact: data.legalNotice?.advocateContact || '',
+      complianceDays: data.legalNotice?.complianceDays || '7 (Seven) days',
+    };
+    onChange({ ...data, legalNotice: { ...current, ...patch } });
+  };
+
+  const handleLegalBrandChange = (nextBrand: string) => {
+    const oldBrand = data.applicant.brandName || '';
+    const current = data.legalNotice;
+    onChange({
+      ...data,
+      applicant: { ...data.applicant, brandName: nextBrand },
+      legalNotice: current
+        ? {
+            ...current,
+            subject: syncLegalSubjectWithBrand(
+              current.subject,
+              oldBrand,
+              nextBrand,
+              getDefaultLegalSubjectEn(data.noticeType, nextBrand),
+            ),
+            subjectHi: syncLegalSubjectWithBrand(
+              current.subjectHi || '',
+              oldBrand,
+              nextBrand,
+              getDefaultLegalSubjectHi(data.noticeType, nextBrand),
+            ),
+          }
+        : undefined,
+    });
   };
 
   const updateAmount = (rawValue: string) => {
@@ -340,12 +393,47 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                       key={opt.value}
                       type="button"
                       onClick={() => {
+                        const isNextLegal =
+                          opt.value === 'SECTION_29_INFRINGEMENT' ||
+                          opt.value === 'SECTION_27_PASSING_OFF';
                         const nextFont =
-                          opt.value === 'EXAMINATION_REPORT' ? 'serif' : data.fontStyle;
+                          opt.value === 'EXAMINATION_REPORT' || isNextLegal
+                            ? 'serif'
+                            : data.fontStyle;
+                        const currentLn = data.legalNotice;
+                        const nextLegalNotice = isNextLegal
+                          ? {
+                              oppositePartyName: currentLn?.oppositePartyName || '',
+                              oppositePartyAddress: currentLn?.oppositePartyAddress || '',
+                              registrationNumber: currentLn?.registrationNumber || '',
+                              proprietorName: currentLn?.proprietorName || '',
+                              subject: isDefaultLegalSubject(currentLn?.subject || '')
+                                ? getDefaultLegalSubjectEn(opt.value, data.applicant.brandName)
+                                : currentLn?.subject || '',
+                              subjectHi: isDefaultLegalSubject(currentLn?.subjectHi || '')
+                                ? getDefaultLegalSubjectHi(opt.value, data.applicant.brandName)
+                                : currentLn?.subjectHi || '',
+                              advocateName: currentLn?.advocateName || '',
+                              officeName: currentLn?.officeName || '',
+                              advocateContact: currentLn?.advocateContact || '',
+                              complianceDays: currentLn?.complianceDays || '7 (Seven) days',
+                            }
+                          : currentLn;
                         onChange({
                           ...data,
                           noticeType: opt.value,
                           fontStyle: nextFont,
+                          templateStyle: isNextLegal ? 'registry_objection' : data.templateStyle,
+                          metadata: isNextLegal
+                            ? {
+                                ...data.metadata,
+                                runningHeaderTitle:
+                                  opt.value === 'SECTION_29_INFRINGEMENT'
+                                    ? 'Legal Notice – Section 29'
+                                    : 'Legal Notice – Section 27(2)',
+                              }
+                            : data.metadata,
+                          legalNotice: nextLegalNotice,
                         });
                       }}
                       className={`rounded-md border px-3 py-2 text-left transition-colors ${
@@ -448,7 +536,7 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
               </div>
             )}
 
-            {data.noticeType !== 'EXAMINATION_REPORT' && (
+            {data.noticeType !== 'EXAMINATION_REPORT' && !isLegalNotice && (
               <div>
                 <div className={labelCls}>Template Layout</div>
                 <div className="flex rounded-md bg-slate-100 p-0.5">
@@ -888,7 +976,11 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                 id="brand-name"
                 type="text"
                 value={data.applicant.brandName}
-                onChange={(e) => updateApplicant({ brandName: e.target.value })}
+                onChange={(e) =>
+                  isLegalNotice
+                    ? handleLegalBrandChange(e.target.value)
+                    : updateApplicant({ brandName: e.target.value })
+                }
                 placeholder="STICKERCON"
                 className={`${inputCls} font-semibold`}
               />
@@ -1507,6 +1599,222 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
         </section>
       )}
 
+      {isLegalNotice && (
+        <section>
+          <SectionHeader
+            id="grounds"
+            title={
+              data.noticeType === 'SECTION_29_INFRINGEMENT'
+                ? '4. Section 29 — Infringement Notice Details'
+                : '4. Section 27(2) — Passing Off Notice Details'
+            }
+            subtitle="Opposite party, registration/prior user details, subject, and advocate signature"
+          />
+          {openSections.grounds && (
+            <div className="space-y-3 pb-5 pt-1">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="ln-brand-name" className={labelCls}>
+                    Brand Name (e.g. ROVONO)
+                  </label>
+                  <input
+                    id="ln-brand-name"
+                    type="text"
+                    value={data.applicant.brandName}
+                    onChange={(e) => handleLegalBrandChange(e.target.value)}
+                    placeholder="ROVONO"
+                    className={`${inputCls} font-semibold`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ln-tm-class" className={labelCls}>
+                    Trademark Class
+                  </label>
+                  <input
+                    id="ln-tm-class"
+                    type="text"
+                    value={data.applicant.trademarkClass}
+                    onChange={(e) => updateApplicant({ trademarkClass: e.target.value })}
+                    placeholder="35"
+                    className={`${inputCls} tabular-nums`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="ln-opposite-name" className={labelCls}>
+                  Opposite Party / Infringing Entity
+                </label>
+                <input
+                  id="ln-opposite-name"
+                  type="text"
+                  value={data.legalNotice?.oppositePartyName || ''}
+                  onChange={(e) => updateLegalNotice({ oppositePartyName: e.target.value })}
+                  placeholder="[Name of Opposite Party / Infringing Entity]"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="ln-opposite-addr" className={labelCls}>
+                  Opposite Party Address
+                </label>
+                <textarea
+                  id="ln-opposite-addr"
+                  rows={2}
+                  value={data.legalNotice?.oppositePartyAddress || ''}
+                  onChange={(e) => updateLegalNotice({ oppositePartyAddress: e.target.value })}
+                  placeholder="[Complete Address]"
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="ln-reg-no" className={labelCls}>
+                    {data.noticeType === 'SECTION_29_INFRINGEMENT'
+                      ? 'Registration No.'
+                      : 'Application No. (Optional)'}
+                  </label>
+                  <input
+                    id="ln-reg-no"
+                    type="text"
+                    value={data.legalNotice?.registrationNumber || ''}
+                    onChange={(e) => updateLegalNotice({ registrationNumber: e.target.value })}
+                    placeholder={
+                      data.noticeType === 'SECTION_29_INFRINGEMENT'
+                        ? '[Registration Number]'
+                        : '[If Applicable]'
+                    }
+                    className={`${inputCls} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ln-compliance" className={labelCls}>
+                    Time for Compliance
+                  </label>
+                  <input
+                    id="ln-compliance"
+                    type="text"
+                    value={data.legalNotice?.complianceDays || ''}
+                    onChange={(e) => updateLegalNotice({ complianceDays: e.target.value })}
+                    placeholder="7 (Seven) days"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="ln-proprietor" className={labelCls}>
+                  {data.noticeType === 'SECTION_29_INFRINGEMENT'
+                    ? 'Registered Proprietor / Client Name'
+                    : 'Prior User / Proprietor Name'}
+                </label>
+                <input
+                  id="ln-proprietor"
+                  type="text"
+                  value={data.legalNotice?.proprietorName || ''}
+                  onChange={(e) => updateLegalNotice({ proprietorName: e.target.value })}
+                  placeholder="[Client / Applicant Name]"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="ln-subject" className={labelCls}>
+                  Subject Line (EN)
+                </label>
+                <textarea
+                  id="ln-subject"
+                  rows={2}
+                  value={data.legalNotice?.subject || ''}
+                  onChange={(e) => {
+                    const nextEn = e.target.value;
+                    updateLegalNotice({
+                      subject: nextEn,
+                      subjectHi: autoHindi
+                        ? translateLegalTextToHi(nextEn)
+                        : data.legalNotice?.subjectHi,
+                    });
+                  }}
+                  className={inputCls}
+                />
+              </div>
+
+              {data.languageMode === 'bilingual' && (
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label htmlFor="ln-subject-hi" className="text-[12px] font-medium text-slate-700">
+                      विषय (हिंदी)
+                    </label>
+                    <AutoHindiButton
+                      ariaLabel="Auto-generate Hindi subject line"
+                      onClick={() =>
+                        updateLegalNotice({
+                          subjectHi: translateLegalTextToHi(data.legalNotice?.subject || ''),
+                        })
+                      }
+                    />
+                  </div>
+                  <textarea
+                    id="ln-subject-hi"
+                    rows={2}
+                    value={data.legalNotice?.subjectHi || ''}
+                    onChange={(e) => updateLegalNotice({ subjectHi: e.target.value })}
+                    className={`${inputCls} doc-hi`}
+                  />
+                </div>
+              )}
+
+              <div className="border-t border-slate-200 pt-3 space-y-2.5">
+                <div className="text-[12px] font-semibold text-slate-800">
+                  Authorised Legal Representative
+                </div>
+                <div>
+                  <label htmlFor="ln-advocate" className={labelCls}>
+                    Name of Advocate / Representative
+                  </label>
+                  <input
+                    id="ln-advocate"
+                    type="text"
+                    value={data.legalNotice?.advocateName || ''}
+                    onChange={(e) => updateLegalNotice({ advocateName: e.target.value })}
+                    placeholder="[Name of Advocate / Legal Representative]"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ln-office" className={labelCls}>
+                    Office / Organisation Name
+                  </label>
+                  <input
+                    id="ln-office"
+                    type="text"
+                    value={data.legalNotice?.officeName || ''}
+                    onChange={(e) => updateLegalNotice({ officeName: e.target.value })}
+                    placeholder="[Office / Organisation Name]"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ln-contact" className={labelCls}>
+                    Address and Contact Details
+                  </label>
+                  <textarea
+                    id="ln-contact"
+                    rows={2}
+                    value={data.legalNotice?.advocateContact || ''}
+                    onChange={(e) => updateLegalNotice({ advocateContact: e.target.value })}
+                    placeholder="[Address and Contact Details]"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* 5. Financial & Deadline Details */}
       {data.noticeType !== 'EXAMINER_APPROVAL' && (
         <section>
@@ -1515,7 +1823,9 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
             title={
               data.noticeType === 'EXAMINATION_REPORT'
                 ? '5. Response Timeline'
-                : '5. Charges & Response Timeline'
+                : isLegalNotice
+                  ? '5. Claim Amount & Response Timeline'
+                  : '5. Charges & Response Timeline'
             }
             subtitle="Auto-converts rupees into official English and Hindi words"
           />
@@ -1776,95 +2086,97 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                 </div>
               </div>
 
-              <div className="space-y-2.5 rounded-md border border-slate-200 bg-slate-50/70 p-3">
-                <label className="flex items-center justify-between gap-2 text-[12px] font-semibold text-slate-800">
-                  <span className="flex items-center gap-2">
-                    <input
-                      id="toggle-abandonment-note"
-                      type="checkbox"
-                      checked={data.action.showAbandonmentNote !== false}
-                      onChange={(e) =>
-                        onChange({
-                          ...data,
-                          action: { ...data.action, showAbandonmentNote: e.target.checked },
-                        })
-                      }
-                      className="h-4 w-4 accent-[#0B234A]"
-                    />
-                    Section 132 Abandonment Warning Note
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-500">
-                    {data.action.showAbandonmentNote !== false ? 'On' : 'Off'}
-                  </span>
-                </label>
-
-                {data.action.showAbandonmentNote !== false && (
-                  <div className="space-y-2.5 pt-1">
-                    <div>
-                      <label htmlFor="abandonment-note-en" className={labelCls}>
-                        Warning Note (EN)
-                      </label>
-                      <textarea
-                        id="abandonment-note-en"
-                        rows={3}
-                        value={data.action.abandonmentNoteEn}
-                        onChange={(e) => {
-                          const nextEn = e.target.value;
+              {!isLegalNotice && (
+                <div className="space-y-2.5 rounded-md border border-slate-200 bg-slate-50/70 p-3">
+                  <label className="flex items-center justify-between gap-2 text-[12px] font-semibold text-slate-800">
+                    <span className="flex items-center gap-2">
+                      <input
+                        id="toggle-abandonment-note"
+                        type="checkbox"
+                        checked={data.action.showAbandonmentNote !== false}
+                        onChange={(e) =>
                           onChange({
                             ...data,
-                            action: {
-                              ...data.action,
-                              abandonmentNoteEn: nextEn,
-                              abandonmentNoteHi: autoHindi
-                                ? translateAbandonmentNoteToHi(nextEn)
-                                : data.action.abandonmentNoteHi,
-                            },
-                          });
-                        }}
-                        className={inputCls}
+                            action: { ...data.action, showAbandonmentNote: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4 accent-[#0B234A]"
                       />
-                    </div>
-                    {data.languageMode === 'bilingual' && (
+                      Section 132 Abandonment Warning Note
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {data.action.showAbandonmentNote !== false ? 'On' : 'Off'}
+                    </span>
+                  </label>
+
+                  {data.action.showAbandonmentNote !== false && (
+                    <div className="space-y-2.5 pt-1">
                       <div>
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <label
-                            htmlFor="abandonment-note-hi"
-                            className="text-[12px] font-medium text-slate-700"
-                          >
-                            चेतावनी नोट (हिंदी)
-                          </label>
-                          <AutoHindiButton
-                            ariaLabel="Auto-generate Hindi Section 132 warning note"
-                            onClick={() =>
-                              onChange({
-                                ...data,
-                                action: {
-                                  ...data.action,
-                                  abandonmentNoteHi: translateAbandonmentNoteToHi(
-                                    data.action.abandonmentNoteEn,
-                                  ),
-                                },
-                              })
-                            }
-                          />
-                        </div>
+                        <label htmlFor="abandonment-note-en" className={labelCls}>
+                          Warning Note (EN)
+                        </label>
                         <textarea
-                          id="abandonment-note-hi"
+                          id="abandonment-note-en"
                           rows={3}
-                          value={data.action.abandonmentNoteHi}
-                          onChange={(e) =>
+                          value={data.action.abandonmentNoteEn}
+                          onChange={(e) => {
+                            const nextEn = e.target.value;
                             onChange({
                               ...data,
-                              action: { ...data.action, abandonmentNoteHi: e.target.value },
-                            })
-                          }
-                          className={`${inputCls} doc-hi`}
+                              action: {
+                                ...data.action,
+                                abandonmentNoteEn: nextEn,
+                                abandonmentNoteHi: autoHindi
+                                  ? translateAbandonmentNoteToHi(nextEn)
+                                  : data.action.abandonmentNoteHi,
+                              },
+                            });
+                          }}
+                          className={inputCls}
                         />
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                      {data.languageMode === 'bilingual' && (
+                        <div>
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="abandonment-note-hi"
+                              className="text-[12px] font-medium text-slate-700"
+                            >
+                              चेतावनी नोट (हिंदी)
+                            </label>
+                            <AutoHindiButton
+                              ariaLabel="Auto-generate Hindi Section 132 warning note"
+                              onClick={() =>
+                                onChange({
+                                  ...data,
+                                  action: {
+                                    ...data.action,
+                                    abandonmentNoteHi: translateAbandonmentNoteToHi(
+                                      data.action.abandonmentNoteEn,
+                                    ),
+                                  },
+                                })
+                              }
+                            />
+                          </div>
+                          <textarea
+                            id="abandonment-note-hi"
+                            rows={3}
+                            value={data.action.abandonmentNoteHi}
+                            onChange={(e) =>
+                              onChange({
+                                ...data,
+                                action: { ...data.action, abandonmentNoteHi: e.target.value },
+                              })
+                            }
+                            className={`${inputCls} doc-hi`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>

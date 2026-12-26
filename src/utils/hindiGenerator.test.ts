@@ -3,13 +3,19 @@ import assert from 'node:assert/strict';
 import {
   autoFillAllHindiFields,
   translateAbandonmentNoteToHi,
+  translateLegalTextToHi,
   translateOfficeToHi,
   translateSection9ReasonToHi,
   translateSimilarityToHi,
   translateSupportingDocToHi,
   translateTimeLimitToHi,
 } from './hindiGenerator';
-import { STICKERCON_SECTION_11, ZOARF_BILINGUAL_PRESET } from '../data/presets';
+import {
+  ROVONO_SECTION_27_PRESET,
+  ROVONO_SECTION_29_PRESET,
+  STICKERCON_SECTION_11,
+  ZOARF_BILINGUAL_PRESET,
+} from '../data/presets';
 
 test('translates registry offices deterministically without AI', () => {
   assert.equal(translateOfficeToHi('MUMBAI'), 'मुंबई');
@@ -83,4 +89,40 @@ test('autoFillAllHindiFields populates all Hindi fields from English determinist
   assert.ok(filled.financial.paymentInstructionHi.length > 0);
   assert.ok(filled.action.abandonmentNoteHi.includes('धारा 132'));
   assert.ok(filled.action.supportingDocuments.every((d) => d.hi.length > 0));
+});
+
+test('translates Section 29 and Section 27(2) legal notice subjects accurately without AI', () => {
+  const s29Hi = translateLegalTextToHi(
+    'FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK – APEX',
+  );
+  assert.equal(
+    s29Hi,
+    'समान या भ्रामक रूप से समान ट्रेडमार्क – APEX के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना',
+  );
+
+  const s27Hi = translateLegalTextToHi(
+    'FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME “APEX”',
+  );
+  assert.equal(
+    s27Hi,
+    'ब्रांड नाम “APEX” के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना',
+  );
+
+  const clearedS29 = {
+    ...ROVONO_SECTION_29_PRESET,
+    legalNotice: { ...ROVONO_SECTION_29_PRESET.legalNotice!, subjectHi: '' },
+  };
+  assert.equal(
+    autoFillAllHindiFields(clearedS29).legalNotice?.subjectHi,
+    ROVONO_SECTION_29_PRESET.legalNotice?.subjectHi,
+  );
+
+  const clearedS27 = {
+    ...ROVONO_SECTION_27_PRESET,
+    legalNotice: { ...ROVONO_SECTION_27_PRESET.legalNotice!, subjectHi: '' },
+  };
+  assert.equal(
+    autoFillAllHindiFields(clearedS27).legalNotice?.subjectHi,
+    ROVONO_SECTION_27_PRESET.legalNotice?.subjectHi,
+  );
 });

@@ -2,7 +2,9 @@ export type NoticeType =
   | 'SECTION_11_REVIEW'
   | 'EXAMINER_APPROVAL'
   | 'SECTION_9_REVIEW'
-  | 'EXAMINATION_REPORT';
+  | 'EXAMINATION_REPORT'
+  | 'SECTION_29_INFRINGEMENT'
+  | 'SECTION_27_PASSING_OFF';
 
 export type LanguageMode = 'en' | 'bilingual';
 
@@ -123,6 +125,19 @@ export interface NoticeData {
     showExaminerBlock: boolean;
     showAssociatedMarksTable: boolean;
     showRegistrarFooter: boolean;
+  };
+
+  legalNotice?: {
+    oppositePartyName: string;
+    oppositePartyAddress: string;
+    registrationNumber: string;
+    proprietorName: string;
+    subject: string;
+    subjectHi?: string;
+    advocateName: string;
+    officeName: string;
+    advocateContact: string;
+    complianceDays: string;
   };
 }
 

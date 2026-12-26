@@ -198,6 +198,20 @@ export const STICKERCON_SECTION_11: NoticeData = {
     showAssociatedMarksTable: true,
     showRegistrarFooter: true,
   },
+  legalNotice: {
+    oppositePartyName: '[Name of Opposite Party / Infringing Entity]',
+    oppositePartyAddress: '[Complete Address]',
+    registrationNumber: '[Registration Number]',
+    proprietorName: '[Client / Applicant Name]',
+    subject:
+      'FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK – ROVONO',
+    subjectHi:
+      'समान या भ्रामक रूप से समान ट्रेडमार्क – ROVONO के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना',
+    advocateName: '[Name of Advocate / Legal Representative]',
+    officeName: '[Office / Organisation Name]',
+    advocateContact: '[Address and Contact Details]',
+    complianceDays: '7 (Seven) days',
+  },
 };
 
 export const BRIGHTNESS_EXAM_REPORT_PRESET: NoticeData = {
@@ -365,6 +379,113 @@ export const SECTION_9_PRESET: NoticeData = {
   },
 };
 
+export const ROVONO_SECTION_29_PRESET: NoticeData = {
+  ...STICKERCON_SECTION_11,
+  noticeType: 'SECTION_29_INFRINGEMENT',
+  languageMode: 'bilingual',
+  fontStyle: 'serif',
+  templateStyle: 'registry_objection',
+  showHeaderLogo: true,
+  headerLogoUrl: DEFAULT_HEADER_LOGO,
+  ipIndiaLogoUrl: DEFAULT_IP_INDIA_LOGO,
+  govtEmblemUrl: DEFAULT_GOVT_EMBLEM,
+  headerLayout: 'compact_banner',
+  metadata: {
+    ...STICKERCON_SECTION_11.metadata,
+    dateOfIssuance: '26-12-2026',
+    registrarOffice: 'MUMBAI',
+    registrarOfficeHi: 'मुंबई',
+    referenceNumber: 'LN/S29/2026/001',
+    runningHeaderTimestamp: '26/12/2026, 15:04',
+    runningHeaderTitle: 'Legal Notice – Section 29',
+    showRunningChrome: true,
+  },
+  applicant: {
+    ...STICKERCON_SECTION_11.applicant,
+    brandName: 'ROVONO',
+    applicationNumber: '[Registration Number]',
+    trademarkClass: '35',
+    applicationDate: '26-12-2026',
+    usedSince: 'PROPOSED TO BE USED',
+    usedSinceHi: 'प्रस्तावित है',
+    applicantName: '[Client / Applicant Name]',
+    applicantAddress: '[Complete Address]',
+    goodsDescription: '',
+  },
+  financial: {
+    ...STICKERCON_SECTION_11.financial,
+    feeLabelType: 'professional',
+    amountNumeric: 43000,
+    amountFormatted: '₹43,000/-',
+    autoGenerateWords: true,
+    chargeInWordsEn: 'Rupees Forty-Three Thousand Only',
+    chargeInWordsHi: 'तैंतालीस हजार रुपये मात्र',
+    paymentInstructionEn:
+      'Proposed monetary claim subject to supporting facts, evidence and applicable legal assessment.',
+    paymentInstructionHi:
+      'प्रस्तावित मौद्रिक दावा जो सहायक तथ्यों, साक्ष्यों और लागू कानूनी मूल्यांकन के अधीन है।',
+  },
+  action: {
+    ...STICKERCON_SECTION_11.action,
+    responseTimeLimitEn: '7 (Seven) days',
+    responseTimeLimitHi: '7 (सात) दिन',
+  },
+  legalNotice: {
+    oppositePartyName: '[Name of Opposite Party / Infringing Entity]',
+    oppositePartyAddress: '[Complete Address]',
+    registrationNumber: '[Registration Number]',
+    proprietorName: '[Client / Applicant Name]',
+    subject:
+      'FORMAL LEGAL NOTICE REGARDING UNAUTHORISED USE OF IDENTICAL OR DECEPTIVELY SIMILAR TRADEMARK – ROVONO',
+    subjectHi:
+      'समान या भ्रामक रूप से समान ट्रेडमार्क – ROVONO के अनधिकृत उपयोग के संबंध में औपचारिक कानूनी सूचना',
+    advocateName: '[Name of Advocate / Legal Representative]',
+    officeName: '[Office / Organisation Name]',
+    advocateContact: '[Address and Contact Details]',
+    complianceDays: '7 (Seven) days',
+  },
+};
+
+export const ROVONO_SECTION_27_PRESET: NoticeData = {
+  ...ROVONO_SECTION_29_PRESET,
+  noticeType: 'SECTION_27_PASSING_OFF',
+  metadata: {
+    ...ROVONO_SECTION_29_PRESET.metadata,
+    referenceNumber: 'LN/S27/2026/001',
+    runningHeaderTitle: 'Legal Notice – Section 27(2)',
+  },
+  applicant: {
+    ...ROVONO_SECTION_29_PRESET.applicant,
+    applicationNumber: '[If Applicable]',
+    applicantName: '[Client Name]',
+  },
+  financial: {
+    ...ROVONO_SECTION_29_PRESET.financial,
+    amountNumeric: 35000,
+    amountFormatted: '₹35,000/-',
+    autoGenerateWords: true,
+    chargeInWordsEn: 'Rupees Thirty-Five Thousand Only',
+    chargeInWordsHi: 'पैंतीस हजार रुपये मात्र',
+    paymentInstructionEn:
+      'Proposed monetary claim subject to evidence and applicable legal assessment.',
+    paymentInstructionHi: 'प्रस्तावित मौद्रिक दावा जो साक्ष्य और लागू कानूनी मूल्यांकन के अधीन है।',
+  },
+  legalNotice: {
+    oppositePartyName: '[Name of Opposite Party / Infringing Entity]',
+    oppositePartyAddress: '[Complete Address]',
+    registrationNumber: '[If Applicable]',
+    proprietorName: '[Client Name]',
+    subject:
+      'FORMAL LEGAL NOTICE REGARDING PASSING OFF, MISREPRESENTATION AND UNAUTHORISED COMMERCIAL USE OF THE BRAND NAME “ROVONO”',
+    subjectHi:
+      'ब्रांड नाम “ROVONO” के पासिंग ऑफ, गलत बयानी और अनधिकृत व्यावसायिक उपयोग के संबंध में औपचारिक कानूनी सूचना',
+    advocateName: '[Name of Advocate / Legal Representative]',
+    officeName: '[Office / Organisation Name]',
+    advocateContact: '[Address and Contact Details]',
+    complianceDays: '7 (Seven) days',
+  },
+};
+
 export const NOTICE_PRESETS: NoticePreset[] = [
   {
     id: 'zoarf-bilingual',
@@ -395,5 +516,17 @@ export const NOTICE_PRESETS: NoticePreset[] = [
     label: 'DELHI FRESH FOODS',
     subtitle: 'Section 9 Notice',
     data: SECTION_9_PRESET,
+  },
+  {
+    id: 'rovono-s29',
+    label: 'ROVONO',
+    subtitle: 'Section 29 Infringement Notice · ₹43,000',
+    data: ROVONO_SECTION_29_PRESET,
+  },
+  {
+    id: 'rovono-s27',
+    label: 'ROVONO',
+    subtitle: 'Section 27(2) Passing Off Notice · ₹35,000',
+    data: ROVONO_SECTION_27_PRESET,
   },
 ];

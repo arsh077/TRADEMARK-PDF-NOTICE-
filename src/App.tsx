@@ -51,6 +51,7 @@ function loadInitialNotice(): NoticeData {
       action: { ...STICKERCON_SECTION_11.action, ...parsed.action },
       approval: { ...STICKERCON_SECTION_11.approval, ...parsed.approval },
       examReport: { ...STICKERCON_SECTION_11.examReport, ...parsed.examReport },
+      legalNotice: { ...STICKERCON_SECTION_11.legalNotice!, ...parsed.legalNotice },
     };
   } catch {
     return ZOARF_BILINGUAL_PRESET;
