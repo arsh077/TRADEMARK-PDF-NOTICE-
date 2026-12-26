@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  formatINR,
+  generatePlainTextNotice,
+  getNoticeTitle,
+  interpolatePlaceholders,
+  normalizeImportedJson,
+  numberToIndianWordsEn,
+  numberToIndianWordsHi,
+  parseAmountFromString,
+  toMasterJson,
+} from './noticeLogic';
+import { ABZ_APPROVAL_PRESET, STICKERCON_SECTION_11 } from '../data/presets';
+
+test('converts Indian rupee amounts to English words accurately', () => {
+  assert.equal(numberToIndianWordsEn(0), 'Rupees Zero Only');
+  assert.equal(numberToIndianWordsEn(9000), 'Rupees Nine Thousand Only');
+  assert.equal(numberToIndianWordsEn(12000), 'Rupees Twelve Thousand Only');
+  assert.equal(numberToIndianWordsEn(125500), 'Rupees One Lakh Twenty Five Thousand Five Hundred Only');
+  assert.equal(numberToIndianWordsEn(20000000), 'Rupees Two Crore Only');
+});
+
+test('converts Indian rupee amounts to Hindi words accurately', () => {
+  assert.equal(numberToIndianWordsHi(12000), 'बारह हजार रुपये मात्र');
+  assert.equal(numberToIndianWordsHi(9000), 'नौ हजार रुपये मात्र');
+  assert.equal(numberToIndianWordsHi(150000), 'एक लाख पचास हजार रुपये मात्र');
+});
+
+test('formats and parses INR strings', () => {
+  assert.equal(formatINR(12000), '₹12,000/-');
+  assert.equal(formatINR(125000), '₹1,25,000/-');
+  assert.equal(parseAmountFromString('₹12,000/-'), 12000);
+  assert.equal(parseAmountFromString('9500'), 9500);
+});
+
+test('interpolates brand and application placeholders', () => {
+  const result = interpolatePlaceholders(
+    'Evidence of independent adoption of the [BRAND_NAME] brand (App [APPLICATION_NUMBER]).',
+    STICKERCON_SECTION_11,
+  );
+  assert.equal(result, 'Evidence of independent adoption of the STICKERCON brand (App 8193063).');
+});
+
+test('imports trademark_notice JSON schema correctly', () => {
+  const raw = JSON.stringify({
+    trademark_notice: {
+      metadata: {
+        notice_type: 'EXAMINER_APPROVAL',
+        date_of_issuance: '22-12-2026',
+        registrar_office: 'DELHI',
+      },
+      application_details: {
+        brand_name: 'NOVA LABS',
+        application_number: '9988776',
+      },
+      section_11_specifics: {
+        professional_service_charge: '₹9,500/-',
+      },
+    },
+  });
+
+  const parsed = normalizeImportedJson(raw, STICKERCON_SECTION_11);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.data.noticeType, 'EXAMINER_APPROVAL');
+    assert.equal(parsed.data.applicant.brandName, 'NOVA LABS');
+    assert.equal(parsed.data.applicant.applicationNumber, '9988776');
+    assert.equal(parsed.data.financial.amountNumeric, 9500);
+    assert.equal(parsed.data.financial.amountFormatted, '₹9,500/-');
+  }
+});
+
+test('imports bilingual notice_metadata JSON schema correctly', () => {
+  const raw = JSON.stringify({
+    notice_metadata: {
+      notice_type: 'SECTION_11_OBJECTION',
+      date_of_issuance: '26-12-2026',
+      registry_office: 'मुंबई / MUMBAI',
+    },
+    applicant_details: {
+      brand_name: 'ZOARF',
+      application_number: '8168043',
+      class: '41',
+      used_since: 'प्रस्तावित है / PROPOSED TO BE USED',
+    },
+    objection_details: {
+      earlier_cited_trademark: 'ZARF',
+      earlier_application_number: '3226928',
+    },
+    financial_details: {
+      professional_service_charge: '₹15,000/-',
+      charge_in_words: 'Rupees Fifteen Thousand Only',
+    },
+  });
+
+  const parsed = normalizeImportedJson(raw, STICKERCON_SECTION_11);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.data.noticeType, 'SECTION_11_REVIEW');
+    assert.equal(parsed.data.languageMode, 'bilingual');
+    assert.equal(parsed.data.metadata.registrarOffice, 'MUMBAI');
+    assert.equal(parsed.data.metadata.registrarOfficeHi, 'मुंबई');
+    assert.equal(parsed.data.section11.earlierCitedTrademark, 'ZARF');
+    assert.equal(parsed.data.financial.amountNumeric, 15000);
+  }
+});
+
+test('rejects invalid JSON syntax gracefully', () => {
+  const res = normalizeImportedJson('{ broken json');
+  assert.equal(res.ok, false);
+});
+
+test('round-trips toMasterJson and generates clean notice text', () => {
+  const exported = toMasterJson(ABZ_APPROVAL_PRESET);
+  const reimported = normalizeImportedJson(JSON.stringify(exported), STICKERCON_SECTION_11);
+  assert.equal(reimported.ok, true);
+  if (reimported.ok) {
+    assert.equal(reimported.data.noticeType, 'EXAMINER_APPROVAL');
+    assert.equal(reimported.data.applicant.brandName, 'ABZ (INDIA)');
+  }
+
+  const text = generatePlainTextNotice(STICKERCON_SECTION_11);
+  assert.match(text, /STICKERCON/);
+  assert.match(text, /STICKEROO/);
+  assert.match(text, /8193063/);
+  assert.equal(getNoticeTitle('EXAMINER_APPROVAL').en, 'EXAMINER APPROVAL NOTICE');
+});
+
+test('imports formal 3-column document_header JSON schema cleanly', () => {
+  const raw = JSON.stringify({
+    document_header: {
+      ip_india_logo: { logo_url: 'ip_india_logo.png' },
+      government_header: { emblem_url: 'ashoka_emblem.png' },
+    },
+    notice_metadata: {
+      notice_type: 'SECTION_11_OBJECTION',
+      date_of_issuance: '26-12-2026',
+      registry_office: 'MUMBAI',
+      registry_office_hi: 'मुंबई',
+      reference_no: 'TAT/2026/00123',
+    },
+    applicant_details: {
+      brand_name: 'ZOARF',
+      application_number: '8168043',
+      class: '41',
+      used_since: 'PROPOSED TO BE USED',
+      used_since_hi: 'प्रस्तावित है',
+    },
+    financial_details: {
+      professional_service_charge: '₹12,000/-',
+      charge_in_words_en: 'Rupees Twelve Thousand Only',
+      charge_in_words_hi: 'बारह हजार रुपये मात्र',
+      payment_instruction_en: 'Needs to be submitted through assigned attorney code.',
+      payment_instruction_hi: 'निर्दिष्ट अटॉर्नी कोड के माध्यम से जमा किया जाना है।',
+    },
+    action_required: {
+      time_limit_en: '24 hours',
+      time_limit_hi: '24 घंटे',
+      documents_required_en: ['Doc A'],
+      documents_required_hi: ['दस्तावेज़ A'],
+    },
+    footer_details: {
+      examiner_name: 'SUNIL S VARNEKAR',
+      examiner_designation_en: 'EXAMINER OF TRADE MARKS, GI & COPYRIGHT',
+      examiner_designation_hi: 'व्यापार चिन्ह, भौगोलिक संकेतक और कॉपीराइट परीक्षक',
+    },
+  });
+
+  const parsed = normalizeImportedJson(raw, STICKERCON_SECTION_11);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.data.templateStyle, 'registry_objection');
+    assert.equal(parsed.data.headerLayout, 'compact_banner');
+    assert.equal(parsed.data.showHeaderLogo, true);
+    assert.equal(parsed.data.metadata.registrarOfficeHi, 'मुंबई');
+    assert.equal(parsed.data.applicant.usedSinceHi, 'प्रस्तावित है');
+    assert.equal(parsed.data.financial.chargeInWordsEn, 'Rupees Twelve Thousand Only');
+    assert.equal(parsed.data.action.responseTimeLimitEn, '24 hours');
+    assert.equal(parsed.data.examReport.examinerName, 'SUNIL S VARNEKAR');
+    // Relative filenames fall back safely to bundled default assets
+    assert.equal(parsed.data.ipIndiaLogoUrl, '/assets/ip_india_logo.png');
+    assert.equal(parsed.data.govtEmblemUrl, '/assets/ashoka_emblem.png');
+  }
+});
+

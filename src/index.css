@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-doc-serif: "Times New Roman", "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+  --font-doc-sans: "Verdana", "DejaVu Sans", "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "Mangal", sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f6f9;
+    color: #0f172a;
+  }
+
+  button,
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: var(--font-sans);
+  }
+}
+
+.doc-font-sans {
+  font-family: "Tahoma", "Verdana", "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
+}
+
+.doc-font-serif {
+  font-family: "Times New Roman", "Liberation Serif", "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+}
+
+.doc-hi {
+  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
+}
+
+.doc-running-chrome {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9pt;
+  line-height: 1.2;
+  color: #111111;
+}
+
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  color: #000000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.a4-page {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  color: #000000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7mm 13mm 7mm 13mm;
+}
+
+.a4-page-separator {
+  border-top: 8px solid #dce3ec;
+}
+
+.misr-note-bar {
+  border-left: 5px solid #ffd600;
+  padding-left: 10px;
+}
+
+.notice-double-rule {
+  border-top: 1.5px solid #000000;
+  border-bottom: 1px solid #000000;
+  height: 4px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  .print-zoom-reset {
+    transform: none !important;
+    margin-bottom: 0 !important;
+    box-shadow: none !important;
+    width: 100% !important;
+  }
+
+  .a4-sheet,
+  .a4-page {
+    width: 210mm !important;
+    min-height: 296mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .a4-page-separator {
+    border-top: none !important;
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

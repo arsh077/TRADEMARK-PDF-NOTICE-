@@ -1,0 +1,6 @@
+{
+  "name": "Trademarkapply",
+  "description": "Official Trademark Notice and Examination Report generator under the Indian Trade Marks Act, 1999 with bilingual Hindi and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
