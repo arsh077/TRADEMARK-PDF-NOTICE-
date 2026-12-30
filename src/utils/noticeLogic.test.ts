@@ -12,7 +12,9 @@ import {
   numberToIndianWordsEn,
   numberToIndianWordsHi,
   parseAmountFromString,
+  parseNoticeDateParts,
   syncLegalSubjectWithBrand,
+  syncNoticeDates,
   toMasterJson,
 } from './noticeLogic';
 import {
@@ -297,5 +299,64 @@ test('showAmount: false hides fees, charges, and claims while preserving saved v
     assert.equal(roundTrip.data.financial.amountNumeric, 12000);
   }
 });
+
+test('syncs Date of Issuance, Application Date, and Top Timestamp together from any field', () => {
+  // Parse formats including timestamp and ISO YYYY-MM-DD
+  assert.deepEqual(parseNoticeDateParts('05-01-2027'), { day: '05', month: '01', year: '2027' });
+  assert.deepEqual(parseNoticeDateParts('5/1/2027, 18:45'), { day: '05', month: '01', year: '2027' });
+  assert.deepEqual(parseNoticeDateParts('2027-02-14'), { day: '14', month: '02', year: '2027' });
+  assert.equal(parseNoticeDateParts('29-1'), null);
+  assert.equal(parseNoticeDateParts('32-13-2027'), null);
+
+  // Edit Date of Issuance -> updates Application Date and Top Timestamp date while preserving time
+  const fromIssuance = syncNoticeDates(STICKERCON_SECTION_11, '05-01-2027', 'dateOfIssuance');
+  assert.equal(fromIssuance.metadata.dateOfIssuance, '05-01-2027');
+  assert.equal(fromIssuance.applicant.applicationDate, '05-01-2027');
+  assert.equal(fromIssuance.metadata.runningHeaderTimestamp, '05/01/2027, 15:04');
+
+  // Edit Application Date -> updates Date of Issuance and Top Timestamp date
+  const fromAppDate = syncNoticeDates(fromIssuance, '12/03/2027', 'applicationDate');
+  assert.equal(fromAppDate.applicant.applicationDate, '12/03/2027');
+  assert.equal(fromAppDate.metadata.dateOfIssuance, '12-03-2027');
+  assert.equal(fromAppDate.metadata.runningHeaderTimestamp, '12/03/2027, 15:04');
+
+  // Edit Top Timestamp (with new time) -> preserves new time and updates both notice dates
+  const fromTimestamp = syncNoticeDates(
+    fromAppDate,
+    '19/08/2027, 09:30',
+    'runningHeaderTimestamp',
+  );
+  assert.equal(fromTimestamp.metadata.runningHeaderTimestamp, '19/08/2027, 09:30');
+  assert.equal(fromTimestamp.metadata.dateOfIssuance, '19-08-2027');
+  assert.equal(fromTimestamp.applicant.applicationDate, '19-08-2027');
+
+  // Partial typing keeps edited value without corrupting the other synced fields
+  const partial = syncNoticeDates(fromTimestamp, '20-0', 'dateOfIssuance');
+  assert.equal(partial.metadata.dateOfIssuance, '20-0');
+  assert.equal(partial.applicant.applicationDate, '19-08-2027');
+  assert.equal(partial.metadata.runningHeaderTimestamp, '19/08/2027, 09:30');
+
+  // JSON import with only date_of_issuance syncs runningHeaderTimestamp and applicationDate
+  const imported = normalizeImportedJson(
+    JSON.stringify({
+      trademark_notice: {
+        metadata: {
+          date_of_issuance: '01-04-2027',
+        },
+        application_details: {
+          brand_name: 'SYNC TEST',
+        },
+      },
+    }),
+    STICKERCON_SECTION_11,
+  );
+  assert.equal(imported.ok, true);
+  if (imported.ok) {
+    assert.equal(imported.data.metadata.dateOfIssuance, '01-04-2027');
+    assert.equal(imported.data.applicant.applicationDate, '01-04-2027');
+    assert.equal(imported.data.metadata.runningHeaderTimestamp, '01/04/2027, 15:04');
+  }
+});
+
 
 

@@ -322,6 +322,110 @@ export function syncLegalSubjectWithBrand(
   return subject;
 }
 
+export interface NoticeDateParts {
+  day: string;
+  month: string;
+  year: string;
+}
+
+export function parseNoticeDateParts(raw: string): NoticeDateParts | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+
+  // Match date prefix before optional comma/time (e.g., "26/12/2026, 15:04")
+  const datePart = trimmed.split(/[\s,]+/)[0] || '';
+
+  // DD-MM-YYYY, DD/MM/YYYY, or DD.MM.YYYY
+  const dmyMatch = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(datePart);
+  if (dmyMatch) {
+    const dayNum = Number.parseInt(dmyMatch[1], 10);
+    const monthNum = Number.parseInt(dmyMatch[2], 10);
+    if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return null;
+    return {
+      day: String(dayNum).padStart(2, '0'),
+      month: String(monthNum).padStart(2, '0'),
+      year: dmyMatch[3],
+    };
+  }
+
+  // YYYY-MM-DD or YYYY/MM/DD
+  const ymdMatch = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(datePart);
+  if (ymdMatch) {
+    const monthNum = Number.parseInt(ymdMatch[2], 10);
+    const dayNum = Number.parseInt(ymdMatch[3], 10);
+    if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return null;
+    return {
+      day: String(dayNum).padStart(2, '0'),
+      month: String(monthNum).padStart(2, '0'),
+      year: ymdMatch[1],
+    };
+  }
+
+  return null;
+}
+
+export function formatDateDdMmYyyy(parts: NoticeDateParts, sep: '-' | '/' = '-'): string {
+  return `${parts.day}${sep}${parts.month}${sep}${parts.year}`;
+}
+
+export function replaceTimestampDatePart(
+  currentTimestamp: string,
+  parts: NoticeDateParts,
+): string {
+  const nextDate = formatDateDdMmYyyy(parts, '/');
+  const trimmed = (currentTimestamp || '').trim();
+  const suffixMatch = /^(?:[^,\s]+)([\s,]+.*)$/.exec(trimmed);
+  if (suffixMatch) {
+    return `${nextDate}${suffixMatch[1]}`;
+  }
+  return nextDate;
+}
+
+export function syncNoticeDates(
+  data: NoticeData,
+  rawInput: string,
+  source: 'dateOfIssuance' | 'applicationDate' | 'runningHeaderTimestamp',
+): NoticeData {
+  const parts = parseNoticeDateParts(rawInput);
+
+  if (!parts) {
+    if (source === 'dateOfIssuance') {
+      return {
+        ...data,
+        metadata: { ...data.metadata, dateOfIssuance: rawInput },
+      };
+    }
+    if (source === 'applicationDate') {
+      return {
+        ...data,
+        applicant: { ...data.applicant, applicationDate: rawInput },
+      };
+    }
+    return {
+      ...data,
+      metadata: { ...data.metadata, runningHeaderTimestamp: rawInput },
+    };
+  }
+
+  const dashedDate = formatDateDdMmYyyy(parts, '-');
+  const nextTimestamp =
+    source === 'runningHeaderTimestamp'
+      ? rawInput
+      : replaceTimestampDatePart(data.metadata.runningHeaderTimestamp, parts);
+
+  return {
+    ...data,
+    metadata: {
+      ...data.metadata,
+      dateOfIssuance: source === 'dateOfIssuance' ? rawInput : dashedDate,
+      runningHeaderTimestamp: nextTimestamp,
+    },
+    applicant: {
+      ...data.applicant,
+      applicationDate: source === 'applicationDate' ? rawInput : dashedDate,
+    },
+  };
+}
 
 export function toMasterJson(data: NoticeData): Record<string, unknown> {
   return {
@@ -454,6 +558,14 @@ export function normalizeImportedJson(
         ? meta.language_mode
         : base.languageMode;
 
+    const nextIssuance = asString(meta.date_of_issuance, base.metadata.dateOfIssuance);
+    const parsedIssuance = parseNoticeDateParts(nextIssuance);
+    const hasExplicitAppDate =
+      typeof app.application_date === 'string' && app.application_date.trim().length > 0;
+    const syncedTimestamp = parsedIssuance
+      ? replaceTimestampDatePart(base.metadata.runningHeaderTimestamp, parsedIssuance)
+      : base.metadata.runningHeaderTimestamp;
+
     return {
       ok: true,
       data: {
@@ -462,7 +574,8 @@ export function normalizeImportedJson(
         languageMode: langMode,
         metadata: {
           ...base.metadata,
-          dateOfIssuance: asString(meta.date_of_issuance, base.metadata.dateOfIssuance),
+          dateOfIssuance: nextIssuance,
+          runningHeaderTimestamp: syncedTimestamp,
           registrarOffice: officeEn,
           registrarOfficeHi: officeHi,
           referenceNumber: asString(meta.reference_number, base.metadata.referenceNumber),
@@ -472,7 +585,9 @@ export function normalizeImportedJson(
           brandName: asString(app.brand_name, base.applicant.brandName),
           applicationNumber: asString(app.application_number, base.applicant.applicationNumber),
           trademarkClass: asString(app.class, base.applicant.trademarkClass),
-          applicationDate: asString(app.application_date, base.applicant.applicationDate),
+          applicationDate: hasExplicitAppDate
+            ? asString(app.application_date, base.applicant.applicationDate)
+            : nextIssuance,
           usedSince: asString(app.used_since, base.applicant.usedSince),
           applicantName: asString(app.applicant_name, base.applicant.applicantName),
           applicantAddress: asString(app.applicant_address, base.applicant.applicantAddress),
@@ -658,6 +773,14 @@ export function normalizeImportedJson(
     const timeLimitHi =
       asString(act.time_limit_hi, '') || base.action.responseTimeLimitHi;
 
+    const nextIssuance = asString(meta.date_of_issuance, base.metadata.dateOfIssuance);
+    const parsedIssuance = parseNoticeDateParts(nextIssuance);
+    const hasExplicitAppDate =
+      typeof app.application_date === 'string' && app.application_date.trim().length > 0;
+    const syncedTimestamp = parsedIssuance
+      ? replaceTimestampDatePart(base.metadata.runningHeaderTimestamp, parsedIssuance)
+      : base.metadata.runningHeaderTimestamp;
+
     return {
       ok: true,
       data: {
@@ -671,7 +794,8 @@ export function normalizeImportedJson(
         govtEmblemUrl: isUsableUrl(govtEmblemRaw) ? govtEmblemRaw : base.govtEmblemUrl,
         metadata: {
           ...base.metadata,
-          dateOfIssuance: asString(meta.date_of_issuance, base.metadata.dateOfIssuance),
+          dateOfIssuance: nextIssuance,
+          runningHeaderTimestamp: syncedTimestamp,
           registrarOffice: officeEn,
           registrarOfficeHi: officeHi,
           referenceNumber: asString(meta.reference_no, base.metadata.referenceNumber),
@@ -681,7 +805,9 @@ export function normalizeImportedJson(
           brandName: asString(app.brand_name, base.applicant.brandName),
           applicationNumber: asString(app.application_number, base.applicant.applicationNumber),
           trademarkClass: asString(app.class, base.applicant.trademarkClass),
-          applicationDate: asString(app.application_date, base.applicant.applicationDate),
+          applicationDate: hasExplicitAppDate
+            ? asString(app.application_date, base.applicant.applicationDate)
+            : nextIssuance,
           usedSince: usedParts.length > 1 ? usedParts[usedParts.length - 1] : usedRaw,
           usedSinceHi: usedHi,
           applicantName: asString(app.applicant_name, base.applicant.applicantName),

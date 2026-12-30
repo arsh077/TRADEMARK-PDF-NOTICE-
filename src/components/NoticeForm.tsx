@@ -28,6 +28,7 @@ import {
   numberToIndianWordsEn,
   numberToIndianWordsHi,
   syncLegalSubjectWithBrand,
+  syncNoticeDates,
 } from '../utils/noticeLogic';
 
 interface NoticeFormProps {
@@ -93,6 +94,13 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
 
   const updateApplicant = (patch: Partial<NoticeData['applicant']>) => {
     onChange({ ...data, applicant: { ...data.applicant, ...patch } });
+  };
+
+  const handleDateChange = (
+    source: 'dateOfIssuance' | 'applicationDate' | 'runningHeaderTimestamp',
+    rawValue: string,
+  ) => {
+    onChange(syncNoticeDates(data, rawValue, source));
   };
 
   const updateSection11 = (patch: Partial<NoticeData['section11']>) => {
@@ -746,13 +754,14 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
           <div className="grid grid-cols-2 items-end gap-3 pb-5 pt-1">
             <div>
               <label htmlFor="date-issuance" className={labelCls}>
-                Date of Issuance
+                Date of Issuance{' '}
+                <span className="font-normal text-slate-400">(all synced)</span>
               </label>
               <input
                 id="date-issuance"
                 type="text"
                 value={data.metadata.dateOfIssuance}
-                onChange={(e) => updateMeta({ dateOfIssuance: e.target.value })}
+                onChange={(e) => handleDateChange('dateOfIssuance', e.target.value)}
                 placeholder="DD-MM-YYYY"
                 className={`${inputCls} tabular-nums`}
               />
@@ -832,8 +841,8 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                 id="running-timestamp"
                 type="text"
                 value={data.metadata.runningHeaderTimestamp}
-                onChange={(e) => updateMeta({ runningHeaderTimestamp: e.target.value })}
-                placeholder="23/12/2026, 15:04"
+                onChange={(e) => handleDateChange('runningHeaderTimestamp', e.target.value)}
+                placeholder="26/12/2026, 15:04"
                 className={`${inputCls} tabular-nums`}
               />
             </div>
@@ -1025,8 +1034,8 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                   id="app-date"
                   type="text"
                   value={data.applicant.applicationDate}
-                  onChange={(e) => updateApplicant({ applicationDate: e.target.value })}
-                  placeholder="15-10-2026"
+                  onChange={(e) => handleDateChange('applicationDate', e.target.value)}
+                  placeholder="DD-MM-YYYY"
                   className={`${inputCls} tabular-nums`}
                 />
               </div>
