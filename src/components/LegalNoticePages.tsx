@@ -39,6 +39,7 @@ export function LegalNoticePages({
     ln?.proprietorName ||
     data.applicant.applicantName ||
     (isSection29 ? '[Client / Applicant Name]' : '[Client Name]');
+  const showAmount = data.financial.showAmount !== false;
   const claimFormatted = data.financial.amountFormatted || (isSection29 ? '₹43,000/-' : '₹35,000/-');
   const claimWordsEn =
     data.financial.chargeInWordsEn ||
@@ -134,13 +135,15 @@ export function LegalNoticePages({
             </div>
           </>
         )}
-        <div>
-          {isBilingual && <span className="doc-hi">दावा राशि/</span>}
-          <span>Claim Amount: </span>
-          <strong className="tabular-nums">
-            {claimFormatted} ({claimWordsEn})
-          </strong>
-        </div>
+        {showAmount && (
+          <div>
+            {isBilingual && <span className="doc-hi">दावा राशि/</span>}
+            <span>Claim Amount: </span>
+            <strong className="tabular-nums">
+              {claimFormatted} ({claimWordsEn})
+            </strong>
+          </div>
+        )}
       </div>
 
       {/* Selected Subject Block (CSS selector 1) */}
@@ -482,12 +485,14 @@ export function LegalNoticePages({
                     <li>6. Provide a written undertaking confirming compliance with the above requirements.</li>
                   </ol>
                 </div>
-                <div>
-                  <div className="mb-0.5 font-bold underline">5. Monetary Claim – {claimFormatted} :</div>
-                  <p>
-                    An amount of <strong className="tabular-nums">{claimFormatted} ({claimWordsEn})</strong> is hereby specified as the proposed monetary claim in relation to the alleged infringement and resulting commercial prejudice, subject to supporting facts, evidence and applicable legal assessment. This amount is not represented as a statutory government fee or a fixed penalty under Section 29.
-                  </p>
-                </div>
+                {showAmount && (
+                  <div>
+                    <div className="mb-0.5 font-bold underline">5. Monetary Claim – {claimFormatted} :</div>
+                    <p>
+                      An amount of <strong className="tabular-nums">{claimFormatted} ({claimWordsEn})</strong> is hereby specified as the proposed monetary claim in relation to the alleged infringement and resulting commercial prejudice, subject to supporting facts, evidence and applicable legal assessment. This amount is not represented as a statutory government fee or a fixed penalty under Section 29.
+                    </p>
+                  </div>
+                )}
                 <div>
                   <div className="mb-0.5 font-bold underline">6. Time For Compliance :</div>
                   <p>
@@ -514,33 +519,35 @@ export function LegalNoticePages({
             <div>
               {renderRunningTop()}
               <div className="mt-2 space-y-3.5 text-[9.8pt] leading-[1.44] text-black">
-                <div>
-                  <div className="mb-1 font-bold underline">
-                    5. Monetary Claim – {claimFormatted} :
+                {showAmount && (
+                  <div>
+                    <div className="mb-1 font-bold underline">
+                      5. Monetary Claim – {claimFormatted} :
+                    </div>
+                    <p className="doc-hi mb-1 text-[9.3pt]">
+                      कथित उल्लंघन और उसके परिणामस्वरूप हुई व्यावसायिक क्षति के संबंध में{' '}
+                      <strong className="tabular-nums">
+                        {claimFormatted} ({claimWordsHi})
+                      </strong>{' '}
+                      की राशि प्रस्तावित मौद्रिक दावे के रूप में निर्दिष्ट की जाती है, जो सहायक तथ्यों,
+                      साक्ष्यों और लागू कानूनी मूल्यांकन के अधीन है। यह राशि धारा 29 के तहत कोई वैधानिक
+                      सरकारी शुल्क या निश्चित जुर्माना नहीं दर्शाती है।
+                    </p>
+                    <p className="mb-1">
+                      An amount of{' '}
+                      <strong className="tabular-nums">
+                        {claimFormatted} ({claimWordsEn})
+                      </strong>{' '}
+                      is hereby specified as the proposed monetary claim in relation to the alleged
+                      infringement and resulting commercial prejudice, subject to supporting facts,
+                      evidence and applicable legal assessment.
+                    </p>
+                    <p>
+                      This amount is not represented as a statutory government fee or a fixed penalty
+                      under Section 29.
+                    </p>
                   </div>
-                  <p className="doc-hi mb-1 text-[9.3pt]">
-                    कथित उल्लंघन और उसके परिणामस्वरूप हुई व्यावसायिक क्षति के संबंध में{' '}
-                    <strong className="tabular-nums">
-                      {claimFormatted} ({claimWordsHi})
-                    </strong>{' '}
-                    की राशि प्रस्तावित मौद्रिक दावे के रूप में निर्दिष्ट की जाती है, जो सहायक तथ्यों,
-                    साक्ष्यों और लागू कानूनी मूल्यांकन के अधीन है। यह राशि धारा 29 के तहत कोई वैधानिक
-                    सरकारी शुल्क या निश्चित जुर्माना नहीं दर्शाती है।
-                  </p>
-                  <p className="mb-1">
-                    An amount of{' '}
-                    <strong className="tabular-nums">
-                      {claimFormatted} ({claimWordsEn})
-                    </strong>{' '}
-                    is hereby specified as the proposed monetary claim in relation to the alleged
-                    infringement and resulting commercial prejudice, subject to supporting facts,
-                    evidence and applicable legal assessment.
-                  </p>
-                  <p>
-                    This amount is not represented as a statutory government fee or a fixed penalty
-                    under Section 29.
-                  </p>
-                </div>
+                )}
 
                 <div>
                   <div className="mb-1 font-bold underline">6. Time For Compliance :</div>
@@ -843,10 +850,12 @@ export function LegalNoticePages({
                   <li>Provide a written undertaking against any future misleading or unauthorised representation.</li>
                 </ol>
               </div>
-              <div>
-                <div className="mb-0.5 font-bold underline">6. Monetary Claim – {claimFormatted} :</div>
-                <p>An amount of <strong className="tabular-nums">{claimFormatted} ({claimWordsEn})</strong> is hereby specified as the proposed monetary claim in connection with the alleged passing-off activities and resulting commercial prejudice, subject to evidence and applicable legal assessment. This amount is not a statutory fee or fixed government penalty under Section 27(2).</p>
-              </div>
+              {showAmount && (
+                <div>
+                  <div className="mb-0.5 font-bold underline">6. Monetary Claim – {claimFormatted} :</div>
+                  <p>An amount of <strong className="tabular-nums">{claimFormatted} ({claimWordsEn})</strong> is hereby specified as the proposed monetary claim in connection with the alleged passing-off activities and resulting commercial prejudice, subject to evidence and applicable legal assessment. This amount is not a statutory fee or fixed government penalty under Section 27(2).</p>
+                </div>
+              )}
               <div>
                 <div className="mb-0.5 font-bold underline">7. Time For Compliance :</div>
                 <p>You are requested to submit your written response and clarification within <strong>{complianceDaysEn}</strong> from receipt of this notice.</p>
@@ -914,29 +923,31 @@ export function LegalNoticePages({
                 </ol>
               </div>
 
-              <div>
-                <div className="mb-0.5 font-bold underline">
-                  6. Monetary Claim – {claimFormatted} :
+              {showAmount && (
+                <div>
+                  <div className="mb-0.5 font-bold underline">
+                    6. Monetary Claim – {claimFormatted} :
+                  </div>
+                  <p className="doc-hi mb-0.5 text-[8.9pt]">
+                    कथित पासिंग ऑफ गतिविधियों और परिणामी व्यावसायिक क्षति के संबंध में{' '}
+                    <strong className="tabular-nums">
+                      {claimFormatted} ({claimWordsHi})
+                    </strong>{' '}
+                    की राशि प्रस्तावित मौद्रिक दावे के रूप में निर्दिष्ट की जाती है। यह राशि धारा 27(2)
+                    के तहत वैधानिक शुल्क या निश्चित सरकारी जुर्माना नहीं है।
+                  </p>
+                  <p>
+                    An amount of{' '}
+                    <strong className="tabular-nums">
+                      {claimFormatted} ({claimWordsEn})
+                    </strong>{' '}
+                    is hereby specified as the proposed monetary claim in connection with the alleged
+                    passing-off activities and resulting commercial prejudice, subject to evidence and
+                    applicable legal assessment. This amount is not a statutory fee or fixed
+                    government penalty under Section 27(2).
+                  </p>
                 </div>
-                <p className="doc-hi mb-0.5 text-[8.9pt]">
-                  कथित पासिंग ऑफ गतिविधियों और परिणामी व्यावसायिक क्षति के संबंध में{' '}
-                  <strong className="tabular-nums">
-                    {claimFormatted} ({claimWordsHi})
-                  </strong>{' '}
-                  की राशि प्रस्तावित मौद्रिक दावे के रूप में निर्दिष्ट की जाती है। यह राशि धारा 27(2)
-                  के तहत वैधानिक शुल्क या निश्चित सरकारी जुर्माना नहीं है।
-                </p>
-                <p>
-                  An amount of{' '}
-                  <strong className="tabular-nums">
-                    {claimFormatted} ({claimWordsEn})
-                  </strong>{' '}
-                  is hereby specified as the proposed monetary claim in connection with the alleged
-                  passing-off activities and resulting commercial prejudice, subject to evidence and
-                  applicable legal assessment. This amount is not a statutory fee or fixed
-                  government penalty under Section 27(2).
-                </p>
-              </div>
+              )}
 
               <div>
                 <div className="mb-0.5 font-bold underline">7. Time For Compliance :</div>

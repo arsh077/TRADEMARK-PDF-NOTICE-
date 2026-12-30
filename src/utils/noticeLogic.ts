@@ -350,6 +350,7 @@ export function toMasterJson(data: NoticeData): Record<string, unknown> {
         earlier_application_number: data.section11.earlierApplicationNumber,
         similarity_concern: data.section11.similarityConcern,
         similarity_concern_hi: data.section11.similarityConcernHi,
+        show_amount: data.financial.showAmount !== false,
         fee_label_type: data.financial.feeLabelType,
         professional_service_charge: data.financial.amountFormatted,
         charge_in_words: data.financial.chargeInWordsEn,
@@ -506,6 +507,8 @@ export function normalizeImportedJson(
         },
         financial: {
           ...base.financial,
+          showAmount:
+            typeof s11.show_amount === 'boolean' ? s11.show_amount : base.financial.showAmount,
           feeLabelType:
             s11.fee_label_type === 'government' || s11.fee_label_type === 'professional'
               ? s11.fee_label_type
@@ -794,8 +797,12 @@ export function generatePlainTextNotice(data: NoticeData): string {
       lines.push(`${i + 1}. ${item.en}`);
     });
   } else if (data.noticeType === 'SECTION_9_REVIEW') {
+    if (data.financial.showAmount !== false) {
+      lines.push(
+        `${feeLabel}: **${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
+      );
+    }
     lines.push(
-      `${feeLabel}: **${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
       '',
       `## **${title.en}**`,
       '',
@@ -817,13 +824,15 @@ export function generatePlainTextNotice(data: NoticeData): string {
     data.action.supportingDocuments.forEach((d) => {
       lines.push(`- ${interpolatePlaceholders(d.en, data)}`);
     });
-    lines.push(
-      '',
-      '### **3. SECTION 9 CHARGES**',
-      '',
-      `**${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
-      `**${data.financial.paymentInstructionEn}**`,
-    );
+    if (data.financial.showAmount !== false) {
+      lines.push(
+        '',
+        '### **3. SECTION 9 CHARGES**',
+        '',
+        `**${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
+        `**${data.financial.paymentInstructionEn}**`,
+      );
+    }
   } else if (data.noticeType === 'EXAMINATION_REPORT') {
     lines.push('', `## **${title.en} (${data.metadata.examinationReportCode})**`, '');
     lines.push('Dear Sir/Madam,', '');
@@ -867,7 +876,9 @@ export function generatePlainTextNotice(data: NoticeData): string {
       `Trademark Registration No.: ${ln?.registrationNumber || data.applicant.applicationNumber}`,
       `Registered Proprietor: ${ln?.proprietorName || data.applicant.applicantName}`,
       `Relevant Provision: Section 29 – Trade Marks Act, 1999`,
-      `Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`,
+      ...(data.financial.showAmount !== false
+        ? [`Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`]
+        : []),
       '',
       `Subject: ${(ln?.subject || getDefaultLegalSubjectEn('SECTION_29_INFRINGEMENT', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName)}`,
       ...(data.languageMode === 'bilingual'
@@ -879,7 +890,11 @@ export function generatePlainTextNotice(data: NoticeData): string {
       'महोदय/महोदया,',
       `This is to formally bring to your attention that the trademark “${data.applicant.brandName}”, falling under Class ${data.applicant.trademarkClass} of the Trade Marks Act, 1999, is associated with the legitimate commercial identity, business activities and goodwill of our client.`,
       '',
-      `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+      ...(data.financial.showAmount !== false
+        ? [
+            `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+          ]
+        : []),
       `Please respond within ${ln?.complianceDays || data.action.responseTimeLimitEn} from receipt of this notice.`,
       '',
       'For and on behalf of the Client',
@@ -907,7 +922,9 @@ export function generatePlainTextNotice(data: NoticeData): string {
       `Prior User / Proprietor: ${ln?.proprietorName || data.applicant.applicantName}`,
       `Trademark Application No.: ${ln?.registrationNumber || data.applicant.applicationNumber}`,
       `Relevant Provision: Section 27(2) – Trade Marks Act, 1999`,
-      `Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`,
+      ...(data.financial.showAmount !== false
+        ? [`Claim Amount: ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})`]
+        : []),
       '',
       `Subject: ${(ln?.subject || getDefaultLegalSubjectEn('SECTION_27_PASSING_OFF', data.applicant.brandName)).replace(/\[BRAND_NAME\]/g, data.applicant.brandName)}`,
       ...(data.languageMode === 'bilingual'
@@ -919,7 +936,11 @@ export function generatePlainTextNotice(data: NoticeData): string {
       'महोदय/महोदया,',
       `This is to formally notify you that our client claims prior commercial rights, goodwill and business reputation associated with the brand name “${data.applicant.brandName}”, in connection with commercial and business-related services falling under Class ${data.applicant.trademarkClass} of the Trade Marks Act, 1999.`,
       '',
-      `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+      ...(data.financial.showAmount !== false
+        ? [
+            `An amount of ${data.financial.amountFormatted} (${data.financial.chargeInWordsEn}) is hereby specified as the proposed monetary claim.`,
+          ]
+        : []),
       `Please respond within ${ln?.complianceDays || data.action.responseTimeLimitEn} from receipt of this notice.`,
       '',
       'For and on behalf of the Client',
@@ -931,8 +952,12 @@ export function generatePlainTextNotice(data: NoticeData): string {
       'End of Legal Notice',
     ].join('\n');
   } else {
+    if (data.financial.showAmount !== false) {
+      lines.push(
+        `${feeLabel}: **${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
+      );
+    }
     lines.push(
-      `${feeLabel}: **${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
       '',
       `## **${title.en}**`,
       '',
@@ -955,13 +980,15 @@ export function generatePlainTextNotice(data: NoticeData): string {
     data.action.supportingDocuments.forEach((d) => {
       lines.push(`- ${interpolatePlaceholders(d.en, data)}`);
     });
-    lines.push(
-      '',
-      '### **3. SECTION 11 CHARGES**',
-      '',
-      `**${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
-      `**${data.financial.paymentInstructionEn}**`,
-    );
+    if (data.financial.showAmount !== false) {
+      lines.push(
+        '',
+        '### **3. SECTION 11 CHARGES**',
+        '',
+        `**${data.financial.amountFormatted} (${data.financial.chargeInWordsEn})**`,
+        `**${data.financial.paymentInstructionEn}**`,
+      );
+    }
   }
 
   return lines.join('\n');
@@ -1160,14 +1187,14 @@ export function generateFormalThreeColHtml(data: NoticeData, origin = ''): strin
   <p class="paragraph"><strong>Supporting Documents${isBilingual ? ' / सहायक दस्तावेज़' : ''}:</strong></p>
   <ul class="document-list">${enDocsHtml}</ul>
   ${isBilingual ? `<ul class="document-list-hi">${hiDocsHtml}</ul>` : ''}
-  <div class="charges-box">
+  ${data.financial.showAmount !== false ? `<div class="charges-box">
     <div class="charges-title">${isSection9 ? 'SECTION 9' : 'SECTION 11'} CHARGES${isBilingual ? ' / शुल्क' : ''}</div>
     <div class="charges-amount">${escapeHtml(data.financial.amountFormatted)}</div>
     <p>(${escapeHtml(data.financial.chargeInWordsEn)})</p>
     ${isBilingual ? `<p class="paragraph-hi" style="text-align:center">(${escapeHtml(data.financial.chargeInWordsHi)})</p>` : ''}
     <p style="margin-top:10px">${escapeHtml(data.financial.paymentInstructionEn)}</p>
     ${isBilingual ? `<p class="paragraph-hi" style="text-align:center">${escapeHtml(data.financial.paymentInstructionHi)}</p>` : ''}
-  </div>` : ''}
+  </div>` : ''}` : ''}
   <div class="footer-section">
     ${!isApproval ? `<div class="legal-notice"><p><strong>Note:</strong> ${escapeHtml(data.action.abandonmentNoteEn)}</p>${isBilingual ? `<p class="legal-notice-hi"><strong>नोट:</strong> ${escapeHtml(data.action.abandonmentNoteHi)}</p>` : ''}</div>` : ''}
     <div class="examiner-signature">

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatINR,
+  generateFormalThreeColHtml,
   generatePlainTextNotice,
   getDefaultLegalSubjectEn,
   getDefaultLegalSubjectHi,
@@ -246,4 +247,55 @@ test('supports Section 29 Infringement and Section 27(2) Passing Off legal notic
   const retypedHi = syncLegalSubjectWithBrand(clearedHi, '', 'APEX');
   assert.match(retypedHi, /ब्रांड नाम “APEX”/);
 });
+
+test('showAmount: false hides fees, charges, and claims while preserving saved values and JSON round-trip', () => {
+  const s11Hidden = {
+    ...STICKERCON_SECTION_11,
+    financial: {
+      ...STICKERCON_SECTION_11.financial,
+      showAmount: false,
+    },
+  };
+  const s11Text = generatePlainTextNotice(s11Hidden);
+  assert.doesNotMatch(s11Text, /₹12,000\/-/);
+  assert.doesNotMatch(s11Text, /Section 11 Charges/);
+  assert.match(s11Text, /STICKERCON/);
+
+  const s11Html = generateFormalThreeColHtml(s11Hidden);
+  assert.doesNotMatch(s11Html, /class="charges-box"/);
+  assert.doesNotMatch(s11Html, /₹12,000\/-/);
+
+  const s29Hidden = {
+    ...ROVONO_SECTION_29_PRESET,
+    financial: {
+      ...ROVONO_SECTION_29_PRESET.financial,
+      showAmount: false,
+    },
+  };
+  const s29Text = generatePlainTextNotice(s29Hidden);
+  assert.doesNotMatch(s29Text, /Claim Amount:/);
+  assert.doesNotMatch(s29Text, /Monetary Claim/);
+  assert.doesNotMatch(s29Text, /₹43,000\/-/);
+  assert.match(s29Text, /ROVONO/);
+
+  const s27Hidden = {
+    ...ROVONO_SECTION_27_PRESET,
+    financial: {
+      ...ROVONO_SECTION_27_PRESET.financial,
+      showAmount: false,
+    },
+  };
+  const s27Text = generatePlainTextNotice(s27Hidden);
+  assert.doesNotMatch(s27Text, /Claim Amount:/);
+  assert.doesNotMatch(s27Text, /Monetary Claim/);
+  assert.doesNotMatch(s27Text, /₹35,000\/-/);
+
+  const roundTrip = normalizeImportedJson(JSON.stringify(toMasterJson(s11Hidden)), STICKERCON_SECTION_11);
+  assert.equal(roundTrip.ok, true);
+  if (roundTrip.ok) {
+    assert.equal(roundTrip.data.financial.showAmount, false);
+    assert.equal(roundTrip.data.financial.amountNumeric, 12000);
+  }
+});
+
 

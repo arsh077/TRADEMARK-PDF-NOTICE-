@@ -195,7 +195,8 @@ export const NoticePreview = forwardRef<HTMLDivElement, NoticePreviewProps>(({ d
           </div>
         )}
 
-        {(data.noticeType === 'SECTION_11_REVIEW' || data.noticeType === 'SECTION_9_REVIEW') && (
+        {(data.noticeType === 'SECTION_11_REVIEW' || data.noticeType === 'SECTION_9_REVIEW') &&
+          data.financial.showAmount !== false && (
           <div>
             {isBilingual && <span className="doc-hi">{feeLabelHi}/</span>}
             <span>{feeLabelEn}: </span>
@@ -441,23 +442,25 @@ export const NoticePreview = forwardRef<HTMLDivElement, NoticePreviewProps>(({ d
 
   const renderNoticeClosingBlocks = (isSection11: boolean) => (
     <div className={showNoticePage2 ? 'text-[10.2pt] leading-[1.46] text-black' : ''}>
-      <div className="mb-3">
-        <div className="mb-0.5 font-bold underline">
-          {isSection11 ? '3. Section 11 Charges :' : '3. Section 9 Charges :'}
-        </div>
-        <p className="tabular-nums">
-          <strong>
-            {data.financial.amountFormatted} ({data.financial.chargeInWordsEn})
-          </strong>{' '}
-          — {data.financial.paymentInstructionEn}
-        </p>
-        {isBilingual && (
-          <p className="doc-hi text-[9.5pt]">
-            {data.financial.chargeInWordsHi} ({data.financial.amountFormatted}) —{' '}
-            {data.financial.paymentInstructionHi}
+      {data.financial.showAmount !== false && (
+        <div className="mb-3">
+          <div className="mb-0.5 font-bold underline">
+            {isSection11 ? '3. Section 11 Charges :' : '3. Section 9 Charges :'}
+          </div>
+          <p className="tabular-nums">
+            <strong>
+              {data.financial.amountFormatted} ({data.financial.chargeInWordsEn})
+            </strong>{' '}
+            — {data.financial.paymentInstructionEn}
           </p>
-        )}
-      </div>
+          {isBilingual && (
+            <p className="doc-hi text-[9.5pt]">
+              {data.financial.chargeInWordsHi} ({data.financial.amountFormatted}) —{' '}
+              {data.financial.paymentInstructionHi}
+            </p>
+          )}
+        </div>
+      )}
 
       {isSection11 && data.action.showAbandonmentNote !== false && (
         <div className="mb-3 space-y-1.5 text-[9.6pt]">

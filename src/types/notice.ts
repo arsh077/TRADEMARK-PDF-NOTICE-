@@ -83,6 +83,7 @@ export interface NoticeData {
   };
 
   financial: {
+    showAmount?: boolean;
     feeLabelType: FeeLabelType;
     amountNumeric: number;
     amountFormatted: string;

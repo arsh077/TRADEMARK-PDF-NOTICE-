@@ -213,7 +213,7 @@ export function FormalThreeColNotice({ data }: FormalThreeColNoticeProps) {
   );
 
   const renderChargesBox = () => {
-    if (isApproval) return null;
+    if (isApproval || data.financial.showAmount === false) return null;
     const feeHeading = `${isSection9 ? 'SECTION 9' : 'SECTION 11'} CHARGES${isBilingual ? ' / शुल्क' : ''}`;
     return (
       <div className="my-4 border border-black bg-[#f9f9f9] px-4 py-3.5 text-center">

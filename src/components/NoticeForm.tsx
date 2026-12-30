@@ -1833,6 +1833,53 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
             <div className="space-y-3 pb-5 pt-1">
               {data.noticeType !== 'EXAMINATION_REPORT' && (
                 <>
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
+                    <label
+                      htmlFor="toggle-show-amount"
+                      className="cursor-pointer text-[12.5px] font-medium text-slate-800"
+                    >
+                      {isLegalNotice ? 'Show Claim Amount in PDF' : 'Show Amount / Charges in PDF'}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11.5px] font-medium text-slate-600">
+                        {data.financial.showAmount !== false ? 'On' : 'Off'}
+                      </span>
+                      <button
+                        id="toggle-show-amount"
+                        type="button"
+                        role="switch"
+                        aria-checked={data.financial.showAmount !== false}
+                        aria-label={
+                          isLegalNotice
+                            ? 'Show Claim Amount in PDF'
+                            : 'Show Amount / Charges in PDF'
+                        }
+                        onClick={() =>
+                          onChange({
+                            ...data,
+                            financial: {
+                              ...data.financial,
+                              showAmount: data.financial.showAmount === false,
+                            },
+                          })
+                        }
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#0044B8]/25 ${
+                          data.financial.showAmount !== false ? 'bg-[#0B234A]' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                            data.financial.showAmount !== false
+                              ? 'translate-x-[18px]'
+                              : 'translate-x-[3px]'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {data.financial.showAmount !== false && (
+                    <>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="fee-amount" className={labelCls}>
@@ -2020,6 +2067,8 @@ export function NoticeForm({ data, onChange }: NoticeFormProps) {
                         className={`${inputCls} doc-hi`}
                       />
                     </div>
+                  )}
+                    </>
                   )}
                 </>
               )}
